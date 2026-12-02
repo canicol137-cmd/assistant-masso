@@ -1,0 +1,87 @@
+/* Apparence de l'app, à l'image du logo C-A Nicol Massothérapie :
+   bleu marine, beaucoup de blanc, lettres arrondies (Comfortaa), traits fins « — ».
+   Gros boutons, peu d'éléments, lisible sur téléphone. */
+:root {
+  --marine: #06205b;        /* couleur exacte du logo */
+  --marine-doux: #2a4380;   /* survol, détails */
+  --marine-pale: #e8edf7;   /* fonds légers */
+  --fond: #f6f8fc;
+  --texte: #0f1d3d;
+  --gris: #5a6582;
+  --rouge: #b3261e;
+  font-family: 'Comfortaa', system-ui, sans-serif;
+  color: var(--texte);
+  background: var(--fond);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+button { font: inherit; cursor: pointer; }
+
+/* ----- Écran NIP ----- */
+.ecran-nip {
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 44px 24px 32px;
+  text-align: center;
+}
+.logo-nip { width: 100%; max-width: 280px; height: auto; display: block; margin: 0 auto; }
+.sous-titre { color: var(--marine-doux); letter-spacing: 0.08em; font-size: 0.95rem; margin: 14px 0 34px; }
+.titre-nip { font-size: 1.05rem; font-weight: 700; color: var(--marine); margin: 0 0 20px; }
+
+.points { display: flex; justify-content: center; gap: 14px; margin-bottom: 8px; }
+.point { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--marine); transition: background 0.15s; }
+.point.plein { background: var(--marine); }
+
+.message { min-height: 1.5em; color: var(--rouge); margin: 8px 0 14px; font-size: 0.95rem; }
+
+.clavier { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.touche {
+  height: 66px;
+  font-size: 1.5rem;
+  border: 1.5px solid var(--marine-pale);
+  border-radius: 999px;      /* touches rondes, comme les lettres du logo */
+  background: white;
+  color: var(--marine);
+}
+.touche:active { background: var(--marine-pale); }
+.touche.secondaire { border-color: transparent; background: transparent; }
+.touche.principale { background: var(--marine); border-color: var(--marine); color: white; font-size: 1.2rem; font-weight: 700; }
+.touche:disabled { opacity: 0.5; }
+
+/* ----- Accueil ----- */
+.entete {
+  background: var(--marine);
+  padding: 18px 20px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.logo-entete { height: 44px; width: auto; }
+.bouton-verrou {
+  background: rgba(255, 255, 255, 0.12);
+  border: none;
+  border-radius: 999px;
+  width: 44px;
+  height: 44px;
+  font-size: 1.1rem;
+}
+
+.contenu { max-width: 560px; margin: 0 auto; padding: 24px 20px 40px; }
+
+.carte-pas {
+  background: white;
+  border-radius: 24px;
+  padding: 30px 24px;
+  text-align: center;
+  box-shadow: 0 4px 18px rgba(6, 32, 91, 0.1);
+}
+.etiquette {
+  letter-spacing: 0.06em;
+  font-size: 0.85rem;
+  color: var(--marine-doux);
+  margin: 0 0 14px;
+}
+.carte-pas .grand-emoji { font-size: 2.4rem; margin: 0 0 8px; }
+.carte-pas h2 { margin: 0 0 14px; font-size: 1.45rem; color: var(--marine); }
+.carte-pas p { color: var(--gris); margin: 0; line-height: 1.6; }

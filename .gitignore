@@ -1,0 +1,6 @@
+# Fichiers générés automatiquement : on ne les garde pas dans l'historique
+node_modules
+dist
+# Secrets (clés API, etc.) : JAMAIS dans le code
+.env
+.env.*
