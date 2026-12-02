@@ -1,14 +1,28 @@
-// Écran d'accueil : « Ton prochain petit pas ».
+// Écran d'accueil : « Ton prochain petit pas » + un petit tableau de bord.
 // Une seule action suggérée à la fois, choisie selon tes données.
 import { useEffect, useState } from 'react'
 import { listerDepenses } from './donnees/depenses.js'
+import { listerRevenus } from './donnees/revenus.js'
+import { lireReglages } from './donnees/reglages.js'
 import { aujourdhui, enDollars } from './outils/argent.js'
 import { synchroniser, useEtatSynchro } from './synchro/synchroniser.js'
 
-// Choisit LE prochain petit pas. Ordre de priorité : reçu manquant → 1re dépense → rien d'urgent.
-function prochainPas(depenses) {
-  const actives = depenses.filter((d) => d.statut === 'active')
-  const sansRecu = actives.find((d) => d.recuManquant)
+// Choisit LE prochain petit pas. Priorité : argent à mettre de côté → reçu manquant
+// → premier revenu → première dépense → rien d'urgent.
+function prochainPas(depenses, revenus) {
+  const aMettreDeCote = revenus.filter((r) => r.statut === 'actif' && !r.miseDeCoteFaite)
+  if (aMettreDeCote.length > 0) {
+    const total = aMettreDeCote.reduce((s, r) => s + r.miseDeCote.totalCents, 0)
+    const premier = aMettreDeCote.at(-1) // le plus ancien
+    return {
+      emoji: '🏦',
+      titre: `Vire ${enDollars(total)} de côté`,
+      texte: `Dans ton compte « Taxes et impôts masso »${aMettreDeCote.length > 1 ? ` (${aMettreDeCote.length} revenus en attente)` : ''}.`,
+      bouton: 'Voir le détail',
+      action: { nom: 'detailRevenu', id: premier.id },
+    }
+  }
+  const sansRecu = depenses.find((d) => d.statut === 'active' && d.recuManquant)
   if (sansRecu)
     return {
       emoji: '📷',
@@ -16,6 +30,14 @@ function prochainPas(depenses) {
       texte: `${sansRecu.fournisseur || 'Dépense'} du ${sansRecu.date} (${enDollars(sansRecu.montantCents)}) n'a pas encore de reçu.`,
       bouton: 'Ajouter la photo',
       action: { nom: 'depense', id: sansRecu.id, initial: sansRecu, etapeDepart: 1 },
+    }
+  if (revenus.length === 0)
+    return {
+      emoji: '🏥',
+      titre: 'Entre ton dernier virement de la clinique',
+      texte: 'Combien de rendez-vous, combien reçu : l\'app calcule le reste.',
+      bouton: '+ Ajouter un revenu',
+      action: { nom: 'revenu' },
     }
   if (depenses.length === 0)
     return {
@@ -25,12 +47,7 @@ function prochainPas(depenses) {
       bouton: '+ Ajouter une dépense',
       action: { nom: 'depense' },
     }
-  return {
-    emoji: '👌',
-    titre: 'Tout est à jour',
-    texte: 'As-tu acheté quelque chose pour la masso aujourd\'hui?',
-    bouton: null,
-  }
+  return { emoji: '👌', titre: 'Tout est à jour', texte: 'Profite de ta journée!', bouton: null }
 }
 
 // Petite ligne d'état de la synchronisation
@@ -42,20 +59,32 @@ function texteSynchro(e) {
   return '☁️ Synchronisation activée'
 }
 
+// Date d'il y a N jours au format AAAA-MM-JJ
+const ilYa = (jours) => new Date(Date.now() - jours * 86400000).toLocaleDateString('en-CA')
+
 export default function Accueil({ naviguer, surVerrouiller }) {
   const [depenses, setDepenses] = useState(null)
+  const [revenus, setRevenus] = useState(null)
+  const [objectif, setObjectif] = useState(5)
   const synchro = useEtatSynchro()
 
-  // Recharge la liste au départ et quand la synchronisation a reçu des nouveautés
+  // Recharge au départ et quand la synchronisation a reçu des nouveautés
   useEffect(() => {
     listerDepenses().then(setDepenses)
+    listerRevenus().then(setRevenus)
+    lireReglages().then((r) => setObjectif(r.objectifClientsSemaine))
   }, [synchro.recus])
 
-  const pas = depenses ? prochainPas(depenses) : null
+  const pret = depenses && revenus
+  const pas = pret ? prochainPas(depenses, revenus) : null
+
+  // Tableau de bord
   const mois = aujourdhui().slice(0, 7)
-  const totalMois = (depenses || [])
-    .filter((d) => d.statut === 'active' && d.date.startsWith(mois))
-    .reduce((s, d) => s + d.montantCents, 0)
+  const actifs = (revenus || []).filter((r) => r.statut === 'actif')
+  const honorairesMois = actifs.filter((r) => r.date.startsWith(mois)).reduce((s, r) => s + r.honorairesCents, 0)
+  const clients4sem = actifs.filter((r) => r.date > ilYa(28)).reduce((s, r) => s + r.nbClients, 0)
+  const moyenneSemaine = Math.round((clients4sem / 4) * 10) / 10
+  const enAttente = actifs.filter((r) => !r.miseDeCoteFaite).reduce((s, r) => s + r.miseDeCote.totalCents, 0)
 
   return (
     <div className="accueil">
@@ -81,12 +110,28 @@ export default function Accueil({ naviguer, surVerrouiller }) {
           </section>
         )}
 
-        <div className="actions-accueil">
+        {pret && actifs.length > 0 && (
+          <div className="tuiles">
+            <div className="tuile">
+              <span className="valeur">{enDollars(honorairesMois).replace(/,\d\d/, '')}</span>
+              <span className="libelle">honoraires ce mois-ci</span>
+            </div>
+            <div className={'tuile' + (moyenneSemaine >= objectif ? ' atteint' : '')}>
+              <span className="valeur">{String(moyenneSemaine).replace('.', ',')}<small> / {objectif}</small></span>
+              <span className="libelle">clients par semaine (4 dern. sem.)</span>
+            </div>
+            <div className="tuile">
+              <span className="valeur">{enDollars(enAttente).replace(/,\d\d/, '')}</span>
+              <span className="libelle">à mettre de côté</span>
+            </div>
+          </div>
+        )}
+
+        <div className="actions-grille">
+          <button className="gros-bouton principal" onClick={() => naviguer({ nom: 'revenu' })}>+ Revenu</button>
           <button className="gros-bouton principal" onClick={() => naviguer({ nom: 'depense' })}>+ Dépense</button>
-          <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'liste' })}>
-            Mes dépenses
-            {depenses?.length > 0 && <small> · {enDollars(totalMois)} ce mois-ci</small>}
-          </button>
+          <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'listeRevenus' })}>Mes revenus</button>
+          <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'liste' })}>Mes dépenses</button>
         </div>
 
         {synchro.statut === 'inactive' ? (

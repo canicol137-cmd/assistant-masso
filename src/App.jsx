@@ -11,6 +11,9 @@ import { nipExiste } from './nip.js'
 import { fermerCoffre, ouvrirCoffre, scellerAvecNip } from './securite/coffre.js'
 import { synchroniser } from './synchro/synchroniser.js'
 import Reglages from './ecrans/Reglages.jsx'
+import AssistantRevenu from './ecrans/AssistantRevenu.jsx'
+import ListeRevenus from './ecrans/ListeRevenus.jsx'
+import DetailRevenu from './ecrans/DetailRevenu.jsx'
 import { delaiVerrouillageMinutes } from './parametres.js'
 import { demarrerSession, prolongerSession, reprendreSession, terminerSession } from './securite/session.js'
 
@@ -129,6 +132,12 @@ export default function App() {
     )
   else if (ecran.nom === 'synchro') contenu = <ActiverSynchro surTermine={() => changerPile([ACCUEIL])} surQuitter={retour} />
   else if (ecran.nom === 'reglages') contenu = <Reglages surRetour={retour} />
+  else if (ecran.nom === 'revenu')
+    contenu = <AssistantRevenu key={ecran.id ?? 'nouveau'} id={ecran.id} initial={ecran.initial} surTermine={allerAccueil} surQuitter={retour} />
+  else if (ecran.nom === 'listeRevenus')
+    contenu = <ListeRevenus surOuvrir={(id) => naviguer({ nom: 'detailRevenu', id })} surRetour={retour} />
+  else if (ecran.nom === 'detailRevenu')
+    contenu = <DetailRevenu id={ecran.id} surRetour={retour} surCorriger={(initial) => naviguer({ nom: 'revenu', id: ecran.id, initial })} />
   else contenu = <Accueil naviguer={naviguer} surVerrouiller={verrouiller} />
 
   if (verificationSession) return null // une fraction de seconde au démarrage

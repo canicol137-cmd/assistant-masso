@@ -1,15 +1,40 @@
-// ⚙️ Réglages : pour l'instant, un seul — le délai avant le verrouillage automatique.
-import { useState } from 'react'
+// ⚙️ Réglages : finances (synchronisées) + délai de verrouillage (propre à l'appareil).
+import { useEffect, useState } from 'react'
 import { CHOIX_VERROUILLAGE, choisirDelaiVerrouillage, delaiVerrouillageMinutes } from '../parametres.js'
 import { demarrerSession } from '../securite/session.js'
+import { enregistrerReglages, lireReglages } from '../donnees/reglages.js'
+import { enCents, versChamp } from '../outils/argent.js'
 
 export default function Reglages({ surRetour }) {
   const [delai, setDelai] = useState(delaiVerrouillageMinutes())
+  const [tarif, setTarif] = useState('')
+  const [pctFrais, setPctFrais] = useState('')
+  const [pctImpot, setPctImpot] = useState('')
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    lireReglages().then((r) => {
+      setTarif(versChamp(r.tarifCents))
+      setPctFrais(String(r.pctFraisClinique))
+      setPctImpot(r.pctImpot == null ? '' : String(r.pctImpot))
+    })
+  }, [])
 
   async function choisir(minutes) {
     choisirDelaiVerrouillage(minutes)
     setDelai(minutes)
     await demarrerSession() // applique le nouveau délai tout de suite
+  }
+
+  async function enregistrerFinances() {
+    const tarifCents = enCents(tarif)
+    const frais = Number(pctFrais.replace(',', '.'))
+    const impot = pctImpot === '' ? null : Number(pctImpot.replace(',', '.'))
+    if (!tarifCents) return setMessage('Vérifie le tarif.')
+    if (!(frais >= 0 && frais <= 100)) return setMessage('Le % de la clinique doit être entre 0 et 100.')
+    if (impot !== null && !(impot >= 0 && impot <= 100)) return setMessage("Le % pour l'impôt doit être entre 0 et 100.")
+    await enregistrerReglages({ tarifCents, pctFraisClinique: frais, pctImpot: impot })
+    setMessage('✅ Enregistré (et synchronisé avec ton autre appareil).')
   }
 
   return (
@@ -18,7 +43,26 @@ export default function Reglages({ surRetour }) {
         <button className="bouton-retour" onClick={surRetour}>← Accueil</button>
         <span className="titre-page">Réglages</span>
       </header>
-      <main className="contenu">
+      <main className="contenu pile-cartes">
+        <section className="carte">
+          <h2>Finances</h2>
+          <label className="champ">
+            Tarif habituel d'un rendez-vous (taxes incluses)
+            <input inputMode="decimal" value={tarif} onChange={(e) => setTarif(e.target.value)} />
+          </label>
+          <label className="champ">
+            % retenu par la clinique (sur le montant avant taxes)
+            <input inputMode="decimal" value={pctFrais} onChange={(e) => setPctFrais(e.target.value)} />
+          </label>
+          <label className="champ">
+            % à mettre de côté pour l'impôt, la RRQ et le RQAP
+            <input inputMode="decimal" placeholder="%" value={pctImpot} onChange={(e) => setPctImpot(e.target.value)} />
+          </label>
+          <p className="info">Ce % est une estimation prudente, à valider avec un comptable (il dépend aussi de ton revenu d'entraîneur).</p>
+          <button className="gros-bouton principal" onClick={enregistrerFinances}>Enregistrer</button>
+          {message && <p className="info">{message}</p>}
+        </section>
+
         <section className="carte">
           <h2>Verrouiller l'app après…</h2>
           <p className="info">… ce temps sans y toucher. Même si tu fermes l'app, tu pourras la rouvrir sans NIP pendant ce délai.</p>
