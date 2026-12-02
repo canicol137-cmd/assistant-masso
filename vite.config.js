@@ -7,6 +7,12 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   // Chemins relatifs : l'app fonctionne peu importe l'adresse où on la met en ligne.
   base: './',
+  // Numéro de version affiché sous le clavier du NIP (date et heure de la préparation)
+  define: {
+    __VERSION_APP__: JSON.stringify(
+      new Date().toLocaleString('sv-SE', { timeZone: 'America/Toronto' }).slice(0, 16).replace(' ', ' · '),
+    ),
+  },
   plugins: [
     react(),
     VitePWA({

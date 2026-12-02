@@ -3,6 +3,25 @@ import { useEffect, useState } from 'react'
 import { creerNip, verifierNip } from './nip.js'
 import { NIP_LONGUEUR_MIN, NIP_LONGUEUR_MAX } from './parametres.js'
 
+// Une touche qui réagit DÈS que le doigt touche l'écran (« pointerdown »),
+// au lieu d'attendre que le doigt se relève (« click »). Le téléphone ne peut
+// donc plus confondre deux touches rapides avec un double-tape, ni ignorer un
+// toucher où le doigt a un peu glissé. Petite vibration = touche bien reçue.
+function toucheRapide(action) {
+  return {
+    onPointerDown: (e) => {
+      if (e.button !== 0) return
+      e.preventDefault() // évite que le « click » qui suit compte une 2e fois
+      navigator.vibrate?.(8)
+      action()
+    },
+    // Clavier (Tab + Espace/Entrée sur la touche) : « click » sans pointeur (detail = 0)
+    onClick: (e) => {
+      if (e.detail === 0) action()
+    },
+  }
+}
+
 // mode = 'creer' ou 'deverrouiller'
 // surSucces = fonction appelée quand c'est réussi
 // surRecuperer = ouvrir l'écran « phrase secrète » (nouvel appareil ou NIP oublié)
@@ -93,25 +112,21 @@ export default function EcranNip({ mode, surSucces, surRecuperer }) {
 
       <div className="clavier">
         {touches.map((t) => {
-          if (t === 'effacer')
-            return (
-              <button key={t} className="touche secondaire" disabled={occupe} onClick={effacer}>
-                ⌫
-              </button>
-            )
-          if (t === 'ok')
-            return (
-              <button key={t} className="touche principale" disabled={occupe} onClick={valider}>
-                OK
-              </button>
-            )
+          const action = t === 'effacer' ? effacer : t === 'ok' ? valider : () => ajouterChiffre(t)
           return (
-            <button key={t} className="touche" disabled={occupe} onClick={() => ajouterChiffre(t)}>
-              {t}
+            <button
+              key={t}
+              className={'touche' + (t === 'effacer' ? ' secondaire' : t === 'ok' ? ' principale' : '')}
+              disabled={occupe}
+              {...toucheRapide(action)}
+            >
+              {t === 'effacer' ? '⌫' : t === 'ok' ? 'OK' : t}
             </button>
           )
         })}
       </div>
+
+      <p className="version">Version {__VERSION_APP__}</p>
 
       {surRecuperer && (
         <button className="lien centre lien-bas" onClick={surRecuperer}>

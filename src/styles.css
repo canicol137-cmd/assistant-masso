@@ -261,3 +261,8 @@ button { font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap
 /* ----- Réglages ----- */
 .boutons-entete { display: flex; gap: 10px; }
 .liste-choix { display: grid; gap: 10px; }
+
+.version { margin-top: 18px; font-size: 0.7rem; color: var(--gris); opacity: 0.7; }
+/* Le clavier du NIP ne doit pas sélectionner de texte ni afficher de menu au toucher */
+.clavier { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.touche { touch-action: none; }
