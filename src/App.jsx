@@ -12,6 +12,9 @@ import { fermerCoffre, ouvrirCoffre, scellerAvecNip } from './securite/coffre.js
 import { synchroniser } from './synchro/synchroniser.js'
 import Reglages from './ecrans/Reglages.jsx'
 import AssistantRevenu from './ecrans/AssistantRevenu.jsx'
+import AssistantClient from './ecrans/AssistantClient.jsx'
+import ListeClients from './ecrans/ListeClients.jsx'
+import FicheClient from './ecrans/FicheClient.jsx'
 import ListeRevenus from './ecrans/ListeRevenus.jsx'
 import DetailRevenu from './ecrans/DetailRevenu.jsx'
 import { delaiVerrouillageMinutes } from './parametres.js'
@@ -132,6 +135,12 @@ export default function App() {
     )
   else if (ecran.nom === 'synchro') contenu = <ActiverSynchro surTermine={() => changerPile([ACCUEIL])} surQuitter={retour} />
   else if (ecran.nom === 'reglages') contenu = <Reglages surRetour={retour} />
+  else if (ecran.nom === 'clients')
+    contenu = <ListeClients surOuvrir={(id) => naviguer({ nom: 'ficheClient', id })} surNouveau={() => naviguer({ nom: 'client' })} surRetour={retour} />
+  else if (ecran.nom === 'client')
+    contenu = <AssistantClient key={ecran.id ?? 'nouveau'} id={ecran.id} initial={ecran.initial} surTermine={retour} surQuitter={retour} />
+  else if (ecran.nom === 'ficheClient')
+    contenu = <FicheClient id={ecran.id} surRetour={retour} surMettreAJour={(initial) => naviguer({ nom: 'client', id: ecran.id, initial })} />
   else if (ecran.nom === 'revenu')
     contenu = <AssistantRevenu key={ecran.id ?? 'nouveau'} id={ecran.id} initial={ecran.initial} surTermine={allerAccueil} surQuitter={retour} />
   else if (ecran.nom === 'listeRevenus')

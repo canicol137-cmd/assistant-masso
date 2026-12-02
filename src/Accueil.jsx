@@ -127,6 +127,8 @@ export default function Accueil({ naviguer, surVerrouiller }) {
           </div>
         )}
 
+        <button className="gros-bouton principal bouton-clients" onClick={() => naviguer({ nom: 'clients' })}>👤 Clients</button>
+
         <div className="actions-grille">
           <button className="gros-bouton principal" onClick={() => naviguer({ nom: 'revenu' })}>+ Revenu</button>
           <button className="gros-bouton principal" onClick={() => naviguer({ nom: 'depense' })}>+ Dépense</button>
