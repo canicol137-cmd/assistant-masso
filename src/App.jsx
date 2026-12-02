@@ -15,6 +15,7 @@ import AssistantRevenu from './ecrans/AssistantRevenu.jsx'
 import AssistantClient from './ecrans/AssistantClient.jsx'
 import ListeClients from './ecrans/ListeClients.jsx'
 import FicheClient from './ecrans/FicheClient.jsx'
+import SignerConsentement from './ecrans/SignerConsentement.jsx'
 import ListeRevenus from './ecrans/ListeRevenus.jsx'
 import DetailRevenu from './ecrans/DetailRevenu.jsx'
 import { delaiVerrouillageMinutes } from './parametres.js'
@@ -140,7 +141,12 @@ export default function App() {
   else if (ecran.nom === 'client')
     contenu = <AssistantClient key={ecran.id ?? 'nouveau'} id={ecran.id} initial={ecran.initial} surTermine={retour} surQuitter={retour} />
   else if (ecran.nom === 'ficheClient')
-    contenu = <FicheClient id={ecran.id} surRetour={retour} surMettreAJour={(initial) => naviguer({ nom: 'client', id: ecran.id, initial })} />
+    contenu = (
+      <FicheClient id={ecran.id} surRetour={retour} surMettreAJour={(initial) => naviguer({ nom: 'client', id: ecran.id, initial })}
+        surSigner={(type, indexTiers) => naviguer({ nom: 'consentement', id: ecran.id, type, indexTiers })} />
+    )
+  else if (ecran.nom === 'consentement')
+    contenu = <SignerConsentement id={ecran.id} type={ecran.type} indexTiers={ecran.indexTiers} surTermine={retour} surQuitter={retour} />
   else if (ecran.nom === 'revenu')
     contenu = <AssistantRevenu key={ecran.id ?? 'nouveau'} id={ecran.id} initial={ecran.initial} surTermine={allerAccueil} surQuitter={retour} />
   else if (ecran.nom === 'listeRevenus')

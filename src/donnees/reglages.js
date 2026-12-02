@@ -11,7 +11,17 @@ export const REGLAGES_PAR_DEFAUT = {
   pctFraisClinique: 30, // % retenu par la clinique (hors taxes)
   pctImpot: null, // à choisir au 1er revenu
   objectifClientsSemaine: 5, // ton objectif : moyenne de 5 clients par semaine
+  // Coordonnées professionnelles (consentements, PDF Medexa). Gardées ici, chiffrées,
+  // plutôt que dans le code public.
+  nomTherapeute: '',
+  numeroMembre: '',
+  nomClinique: '',
+  courrielPro: '',
+  telephonePro: '',
 }
+
+export const coordonneesCompletes = (r) =>
+  Boolean(r.nomTherapeute && r.numeroMembre && r.nomClinique && (r.courrielPro || r.telephonePro))
 
 export async function lireReglages() {
   const [r] = await dernieresVersions(TYPE)

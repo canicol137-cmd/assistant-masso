@@ -11,14 +11,29 @@ export default function Reglages({ surRetour }) {
   const [pctFrais, setPctFrais] = useState('')
   const [pctImpot, setPctImpot] = useState('')
   const [message, setMessage] = useState('')
+  const [coord, setCoord] = useState(null) // coordonnées professionnelles
+  const [messageCoord, setMessageCoord] = useState('')
 
   useEffect(() => {
     lireReglages().then((r) => {
       setTarif(versChamp(r.tarifCents))
       setPctFrais(String(r.pctFraisClinique))
       setPctImpot(r.pctImpot == null ? '' : String(r.pctImpot))
+      setCoord({ nomTherapeute: r.nomTherapeute, numeroMembre: r.numeroMembre, nomClinique: r.nomClinique, courrielPro: r.courrielPro, telephonePro: r.telephonePro })
     })
   }, [])
+
+  async function enregistrerCoord() {
+    const propre = Object.fromEntries(Object.entries(coord).map(([k, v]) => [k, (v || '').trim()]))
+    await enregistrerReglages(propre)
+    setMessageCoord('✅ Enregistré (et synchronisé avec ton autre appareil).')
+  }
+  const champCoord = (cle, libelle, type = 'text') => (
+    <label className="champ">
+      {libelle}
+      <input type={type} value={coord?.[cle] ?? ''} onChange={(e) => setCoord({ ...coord, [cle]: e.target.value })} />
+    </label>
+  )
 
   async function choisir(minutes) {
     choisirDelaiVerrouillage(minutes)
@@ -44,6 +59,18 @@ export default function Reglages({ surRetour }) {
         <span className="titre-page">Réglages</span>
       </header>
       <main className="contenu pile-cartes">
+        <section className="carte">
+          <h2>Coordonnées professionnelles</h2>
+          <p className="info">Utilisées dans les consentements et le PDF Medexa.</p>
+          {champCoord('nomTherapeute', 'Ton nom complet')}
+          {champCoord('numeroMembre', 'Numéro de membre RMPQ')}
+          {champCoord('nomClinique', 'Nom de la clinique')}
+          {champCoord('courrielPro', 'Courriel professionnel', 'email')}
+          {champCoord('telephonePro', 'Téléphone professionnel', 'tel')}
+          <button className="gros-bouton principal" onClick={enregistrerCoord}>Enregistrer</button>
+          {messageCoord && <p className="info">{messageCoord}</p>}
+        </section>
+
         <section className="carte">
           <h2>Finances</h2>
           <label className="champ">

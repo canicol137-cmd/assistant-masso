@@ -8,9 +8,10 @@ import BlocAlertes from '../composants/BlocAlertes.jsx'
 const ouiNon = (v) => (v === true ? 'Oui' : v === false ? 'Non' : '—')
 const dateFr = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : '—')
 
-export default function FicheClient({ id, surMettreAJour, surRetour }) {
+export default function FicheClient({ id, surMettreAJour, surSigner, surRetour }) {
   const [versions, setVersions] = useState(null)
   const [voirSante, setVoirSante] = useState(false)
+  const [texteVu, setTexteVu] = useState(null) // consentement dont on affiche le texte signé
 
   useEffect(() => {
     historiqueClient(id).then(setVersions)
@@ -68,12 +69,40 @@ export default function FicheClient({ id, surMettreAJour, surRetour }) {
             <dt>Courriel</dt><dd>{c.courriel || '—'} {c.consentCourriel === false && '(pas de communications)'}</dd>
             <dt>Date de naissance</dt><dd>{c.dateNaissance}</dd>
             <dt>Occupation</dt><dd>{c.occupation || '—'}</dd>
-            <dt>Loisirs</dt><dd>{[c.loisirs, c.loisirsFrequence].filter(Boolean).join(' · ') || '—'}</dd>
+            <dt>Loisirs</dt><dd>{c.loisirsListe?.length ? c.loisirsListe.map((l) => `${l.nom}${l.frequence ? ` (${l.frequence.toLowerCase()})` : ''}`).join(', ') : [c.loisirs, c.loisirsFrequence].filter(Boolean).join(' · ') || '—'}</dd>
             <dt>Référé par</dt><dd>{c.referePar || '—'}</dd>
             <dt>1er massage suédois</dt><dd>{ouiNon(c.premierMassage)}</dd>
             {c.inapte && <><dt>Représentant légal</dt><dd>{c.representant}</dd></>}
             <dt>Dossier ouvert le</dt><dd>{dateFr(c.ouvertLe)}</dd>
           </dl>
+        </section>
+
+        <section className="carte">
+          <p className="etiquette">— Consentements —</p>
+          {[['loi25', 'Protection des renseignements (Loi 25)'], ['soin', 'Soin en massothérapie']].map(([type, nom]) => (
+            <div key={type} className="ligne-consentement">
+              <span>{c.consentements?.[type] ? '✅' : '⚠️'} {nom}</span>
+              {c.consentements?.[type]
+                ? <button className="lien" onClick={() => setTexteVu(texteVu === type ? null : type)}>signé le {dateFr(c.consentements[type].signeLe)}</button>
+                : <button className="gros-bouton principal petit" onClick={() => surSigner(type)}>Faire signer</button>}
+              {texteVu === type && (
+                <div className="texte-consentement">
+                  {c.consentements[type].texte.split('\n').map((l, i) => (l.trim() ? <p key={i}>{l}</p> : null))}
+                  <img className="image-signature" src={c.consentements[type].signature} alt="Signature" />
+                  <p className="info">Version {c.consentements[type].version}</p>
+                </div>
+              )}
+            </div>
+          ))}
+          <p className="info">Transmission à une tierce partie (seulement si le client le demande) :</p>
+          {(c.consentements?.tiers || []).map((t, i) => (
+            <div key={i} className="ligne-consentement">
+              <span>{t.retrait ? '🚫' : '✅'} {t.nom} — {t.mode}{t.contact ? ` : ${t.contact}` : ''}</span>
+              <span className="info">signé le {dateFr(t.signeLe)}{t.retrait && ` · retiré le ${dateFr(t.retrait.date)}`}</span>
+              {!t.retrait && <button className="lien" onClick={() => surSigner('retrait', i)}>Retirer ce consentement</button>}
+            </div>
+          ))}
+          <button className="gros-bouton secondaire" onClick={() => surSigner('tiers')}>+ Transmission à un tiers</button>
         </section>
 
         <button className="gros-bouton secondaire" onClick={() => surMettreAJour(c)}>✏️ Mettre à jour le dossier</button>

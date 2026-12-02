@@ -74,7 +74,9 @@ export function calculerAlertes(client) {
   }
 
   // --- Dossier ---
-  if (!client.signatureQuestionnaire) ajouter('obligatoire',"Questionnaire de santé non signé par le client.")
+  if (!client.consentements?.loi25) ajouter('obligatoire', 'Consentement Loi 25 (collecte des renseignements) non signé.')
+  if (!client.consentements?.soin) ajouter('obligatoire', 'Consentement au soin non signé.')
+  if (!client.signatureQuestionnaire) ajouter('obligatoire', 'Questionnaire de santé non signé par le client.')
   const signeLe = client.questionnaireSigneLe
   if (signeLe && Date.now() - new Date(signeLe).getTime() > 365 * 86400000)
     ajouter('info', 'Questionnaire de santé signé il y a plus de 12 mois : propose une mise à jour.')

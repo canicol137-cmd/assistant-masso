@@ -3,12 +3,16 @@
 // Sert aussi à METTRE À JOUR un dossier (props « id » et « initial »).
 // Contenu minimal exigé par le RMPQ (art. 9.1.1) : nom, sexe, date de naissance, adresse,
 // questionnaire de santé, et notes sur le représentant légal si le client est inapte à consentir.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PRESSIONS, SANTE_PARTIE_1, SANTE_PARTIE_2, SEXES, age } from '../donnees/questionnaire.js'
 import { calculerAlertes } from '../donnees/alertes.js'
 import { ajouterClient, mettreAJourClient } from '../donnees/clients.js'
 import Signature from '../composants/Signature.jsx'
+import EditeurLoisirs from '../composants/EditeurLoisirs.jsx'
 import BlocAlertes from '../composants/BlocAlertes.jsx'
+import BlocConsentement from '../composants/BlocConsentement.jsx'
+import { coordonneesCompletes, lireReglages } from '../donnees/reglages.js'
+import { consentementSigne, texteLoi25, texteSoin } from '../donnees/consentements.js'
 
 const NOMS_ETAPES = ['Identité', 'Contact', 'Santé 1', 'Santé 2', 'Motif', 'Signer']
 
@@ -61,7 +65,12 @@ function Champ({ libelle, valeur, surChangement, ...autres }) {
 
 export default function AssistantClient({ id, initial, surTermine, surQuitter }) {
   const miseAJour = Boolean(id)
-  const [etape, setEtape] = useState(1)
+  // Nouveau client : on commence à l'étape 0 = consentement Loi 25 (AVANT de recueillir quoi que ce soit)
+  const premiere = miseAJour ? 1 : 0
+  const [etape, setEtape] = useState(premiere)
+  const [reglages, setReglages] = useState(null)
+  const [sigLoi25, setSigLoi25] = useState(null)
+  const [sigSoin, setSigSoin] = useState(null)
   const [c, setC] = useState(() => initial ? { ...initial } : { sante: {}, premierMassage: null, consentCourriel: null, inapte: false })
   const [signature, setSignature] = useState(null) // nouvelle signature du questionnaire
   const [raison, setRaison] = useState('')
@@ -71,8 +80,17 @@ export default function AssistantClient({ id, initial, surTermine, surQuitter })
   const maj = (champs) => setC((x) => ({ ...x, ...champs }))
   const majSante = (qid, rep) => setC((x) => ({ ...x, sante: { ...x.sante, [qid]: rep } }))
   const ans = age(c.dateNaissance)
+  const soinManquant = !c.consentements?.soin
+
+  useEffect(() => {
+    lireReglages().then(setReglages)
+  }, [])
 
   function verifierEtape(n) {
+    if (n === 0) {
+      if (!reglages || !coordonneesCompletes(reglages)) return "Entre d'abord tes coordonnées professionnelles dans ⚙️ Réglages."
+      if (!sigLoi25) return 'Le client doit signer le consentement avant que tu recueilles ses renseignements.'
+    }
     if (n === 1) {
       if (!c.prenom?.trim() || !c.nom?.trim()) return 'Le prénom et le nom sont obligatoires.'
       if (!c.dateNaissance) return 'La date de naissance est obligatoire (RMPQ).'
@@ -89,6 +107,7 @@ export default function AssistantClient({ id, initial, surTermine, surQuitter })
       if (c.inapte && !c.representant?.trim()) return 'Indique le représentant légal qui consent pour le client.'
     }
     if (n === 6 && !miseAJour && !signature) return 'Le client doit signer le questionnaire.'
+    if (n === 6 && !miseAJour && soinManquant && !sigSoin) return 'Le client doit signer le consentement au soin.'
     return ''
   }
 
@@ -101,7 +120,7 @@ export default function AssistantClient({ id, initial, surTermine, surQuitter })
   }
 
   async function enregistrer() {
-    for (let n = 1; n <= 6; n++) {
+    for (let n = premiere; n <= 6; n++) {
       const p = verifierEtape(n)
       if (p) {
         setEtape(n)
@@ -116,6 +135,17 @@ export default function AssistantClient({ id, initial, surTermine, surQuitter })
         contenu.signatureQuestionnaire = signature
         contenu.questionnaireSigneLe = new Date().toISOString()
       }
+      // Loisirs : on garde seulement les lignes remplies (l'ancien format texte est remplacé)
+      if (contenu.loisirsListe) {
+        contenu.loisirsListe = contenu.loisirsListe.filter((l) => l.nom.trim())
+        delete contenu.loisirs
+        delete contenu.loisirsFrequence
+      }
+      // Consentements : on garde le texte EXACT signé
+      const consentements = { ...(contenu.consentements || {}) }
+      if (sigLoi25) consentements.loi25 = consentementSigne(texteLoi25(reglages), sigLoi25)
+      if (sigSoin) consentements.soin = consentementSigne(texteSoin(), sigSoin)
+      contenu.consentements = consentements
       if (miseAJour) await mettreAJourClient(id, contenu, raison.trim())
       else await ajouterClient(contenu)
       surTermine()
@@ -125,7 +155,7 @@ export default function AssistantClient({ id, initial, surTermine, surQuitter })
     }
   }
 
-  const alertes = etape === 6 ? calculerAlertes({ ...c, signatureQuestionnaire: signature || c.signatureQuestionnaire }) : []
+  const alertes = etape === 6 ? calculerAlertes({ ...c, signatureQuestionnaire: signature || c.signatureQuestionnaire, consentements: { ...c.consentements, ...(sigLoi25 && { loi25: true }), ...(sigSoin && { soin: true }) } }) : []
 
   return (
     <div className="page">
@@ -134,9 +164,9 @@ export default function AssistantClient({ id, initial, surTermine, surQuitter })
         <span className="titre-page">{miseAJour ? 'Mettre à jour le dossier' : 'Nouveau client'}</span>
       </header>
 
-      <div className="progression" aria-label={`Étape ${etape} sur 6`}>
-        {NOMS_ETAPES.map((nom, i) => (
-          <div key={nom} className={'pas' + (i + 1 <= etape ? ' fait' : '')}>
+      <div className="progression" aria-label={`Étape ${etape - premiere + 1} sur ${7 - premiere}`}>
+        {(miseAJour ? NOMS_ETAPES : ['Accord', ...NOMS_ETAPES]).map((nom, i) => (
+          <div key={nom} className={'pas' + (i + premiere <= etape ? ' fait' : '')}>
             <span className="trait" />
             <span className="nom-pas">{nom}</span>
           </div>
@@ -144,6 +174,18 @@ export default function AssistantClient({ id, initial, surTermine, surQuitter })
       </div>
 
       <main className="contenu">
+        {etape === 0 && reglages && !coordonneesCompletes(reglages) && (
+          <section className="carte">
+            <h2>Une info avant de commencer</h2>
+            <p className="info">Le consentement contient ton nom, ton numéro de membre, la clinique et tes coordonnées. Entre-les une fois dans ⚙️ Réglages → Coordonnées professionnelles.</p>
+          </section>
+        )}
+        {etape === 0 && reglages && coordonneesCompletes(reglages) && (
+          <BlocConsentement titre="Consentement — protection des renseignements (Loi 25)" texte={texteLoi25(reglages)} surSignature={setSigLoi25}>
+            <p className="info">À faire lire et signer AVANT de remplir le dossier.</p>
+          </BlocConsentement>
+        )}
+
         {etape === 1 && (
           <section className="carte">
             <h2>Identité</h2>
@@ -178,10 +220,8 @@ export default function AssistantClient({ id, initial, surTermine, surQuitter })
               </div>
             </div>
             <Champ libelle="Occupation" valeur={c.occupation} surChangement={(v) => maj({ occupation: v })} />
-            <div className="ligne-deux">
-              <Champ libelle="Loisirs / sports" valeur={c.loisirs} surChangement={(v) => maj({ loisirs: v })} />
-              <Champ libelle="Fréquence" placeholder="ex. 3×/sem." valeur={c.loisirsFrequence} surChangement={(v) => maj({ loisirsFrequence: v })} />
-            </div>
+            <EditeurLoisirs liste={c.loisirsListe ?? (c.loisirs ? [{ nom: c.loisirs, frequence: c.loisirsFrequence || '' }] : [])}
+              surChangement={(l) => maj({ loisirsListe: l })} />
             <Champ libelle="Référé par" valeur={c.referePar} surChangement={(v) => maj({ referePar: v })} />
             <div className="champ">
               Premier massage suédois?
@@ -238,20 +278,25 @@ export default function AssistantClient({ id, initial, surTermine, surQuitter })
                 {miseAJour ? ' (signer seulement si le client a revu le questionnaire avec toi)' : ''}.
               </p>
               <Signature valeur={null} surChangement={setSignature} />
-              {miseAJour && (
+            </section>
+            {soinManquant && (
+              <BlocConsentement titre="Consentement au soin en massothérapie" texte={texteSoin()} surSignature={setSigSoin} />
+            )}
+            {miseAJour && (
+              <section className="carte">
                 <label className="champ">
                   Qu'est-ce qui change? (gardé dans l'historique)
                   <input placeholder="ex. nouvelle allergie" value={raison} onChange={(e) => setRaison(e.target.value)} />
                 </label>
-              )}
-            </section>
+              </section>
+            )}
           </>
         )}
 
         <p className="message" role="alert">{erreur}</p>
 
         <div className="navigation">
-          {etape > 1 && <button className="gros-bouton secondaire" onClick={() => { setErreur(''); setEtape(etape - 1) }}>← Retour</button>}
+          {etape > premiere && <button className="gros-bouton secondaire" onClick={() => { setErreur(''); setEtape(etape - 1) }}>← Retour</button>}
           {etape < 6
             ? <button className="gros-bouton principal" onClick={suivant}>Suivant →</button>
             : <button className="gros-bouton principal" disabled={occupe} onClick={enregistrer}>{occupe ? 'Enregistrement…' : '✅ Enregistrer'}</button>}
