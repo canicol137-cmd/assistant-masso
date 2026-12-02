@@ -85,3 +85,167 @@ button { font: inherit; cursor: pointer; }
 .carte-pas .grand-emoji { font-size: 2.4rem; margin: 0 0 8px; }
 .carte-pas h2 { margin: 0 0 14px; font-size: 1.45rem; color: var(--marine); }
 .carte-pas p { color: var(--gris); margin: 0; line-height: 1.6; }
+
+/* ----- Boutons et cartes communs ----- */
+.gros-bouton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 58px;
+  padding: 14px 20px;
+  border-radius: 999px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  border: 2px solid var(--marine);
+}
+.gros-bouton.principal { background: var(--marine); color: white; }
+.gros-bouton.secondaire { background: white; color: var(--marine); }
+.gros-bouton:disabled { opacity: 0.6; }
+.gros-bouton small { font-weight: 400; }
+
+.carte-pas .gros-bouton { margin-top: 20px; }
+.actions-accueil { display: grid; gap: 12px; margin-top: 20px; }
+
+.carte {
+  background: white;
+  border-radius: 24px;
+  padding: 24px 20px;
+  box-shadow: 0 4px 18px rgba(6, 32, 91, 0.08);
+  display: grid;
+  gap: 14px;
+}
+.carte h2 { margin: 0; color: var(--marine); font-size: 1.3rem; }
+.carte.total { text-align: center; gap: 4px; margin-bottom: 16px; }
+.carte.annulee .gros-chiffre { text-decoration: line-through; color: var(--gris); }
+.gros-chiffre { font-size: 2rem; font-weight: 700; color: var(--marine); margin: 0; text-align: center; }
+
+/* ----- Pages (dépenses) ----- */
+.barre-haut {
+  background: var(--marine);
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.bouton-retour { background: none; border: none; color: white; padding: 8px 4px; font-size: 0.95rem; }
+.titre-page { font-weight: 700; }
+
+.progression { display: flex; gap: 6px; max-width: 560px; margin: 16px auto 0; padding: 0 20px; }
+.pas { flex: 1; display: grid; gap: 6px; text-align: center; }
+.pas .trait { height: 6px; border-radius: 999px; background: var(--marine-pale); }
+.pas.fait .trait { background: var(--marine); }
+.nom-pas { font-size: 0.75rem; color: var(--gris); }
+.pas.fait .nom-pas { color: var(--marine); font-weight: 700; }
+
+.champ { display: grid; gap: 6px; font-size: 0.9rem; color: var(--gris); }
+.champ input {
+  font: inherit;
+  font-size: 1.05rem;
+  color: var(--texte);
+  padding: 14px 16px;
+  border: 1.5px solid #cfd8ea;
+  border-radius: 14px;
+  background: white;
+  width: 100%;
+}
+.champ input:focus { outline: 2px solid var(--marine); border-color: var(--marine); }
+.gros-champ { font-size: 1.8rem !important; text-align: center; font-weight: 700; }
+.ligne-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.case { display: flex; gap: 12px; align-items: flex-start; font-size: 0.95rem; line-height: 1.4; }
+.case input { width: 22px; height: 22px; flex: none; accent-color: var(--marine); }
+
+.info { color: var(--gris); font-size: 0.9rem; line-height: 1.5; margin: 0; }
+.centre { text-align: center; display: block; margin: 0 auto; }
+.lien { background: none; border: none; color: var(--marine); text-decoration: underline; padding: 6px 0; font-size: 0.9rem; }
+
+.apercu-recu { width: 100%; max-height: 360px; object-fit: contain; border-radius: 14px; background: var(--marine-pale); }
+
+.grille-categories { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bouton-categorie {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 14px 8px;
+  border: 1.5px solid var(--marine-pale);
+  border-radius: 18px;
+  background: white;
+  color: var(--texte);
+  font-size: 0.85rem;
+  min-height: 84px;
+}
+.bouton-categorie.choisie { border-color: var(--marine); background: var(--marine-pale); font-weight: 700; }
+.icone-cat { font-size: 1.5rem; }
+.pastille {
+  position: absolute;
+  top: -8px;
+  right: 8px;
+  background: var(--marine);
+  color: white;
+  font-size: 0.65rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.question { display: grid; gap: 10px; padding-top: 6px; border-top: 1px solid var(--marine-pale); }
+.question p { margin: 0; }
+.choix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.choix button {
+  min-height: 52px;
+  border-radius: 999px;
+  border: 2px solid var(--marine);
+  background: white;
+  color: var(--marine);
+  font-weight: 700;
+}
+.choix button.choisi { background: var(--marine); color: white; }
+
+.resume { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; }
+.resume dt { color: var(--gris); font-size: 0.9rem; }
+.resume dd { margin: 0; font-weight: 700; color: var(--texte); }
+
+.navigation { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; margin-top: 8px; }
+
+/* Liste des dépenses */
+.liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.ligne-depense {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 18px;
+  background: white;
+  text-align: left;
+  color: var(--texte);
+  box-shadow: 0 2px 8px rgba(6, 32, 91, 0.06);
+}
+.ligne-depense.annulee { opacity: 0.55; }
+.ligne-depense.annulee .montant { text-decoration: line-through; }
+.texte-ligne { flex: 1; display: grid; gap: 4px; min-width: 0; }
+.texte-ligne small { color: var(--gris); font-size: 0.8rem; }
+.montant { font-weight: 700; color: var(--marine); white-space: nowrap; }
+.badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  background: var(--marine-pale);
+  color: var(--marine);
+}
+.badge.alerte { background: #fdecea; color: var(--rouge); }
+
+.historique ol { margin: 0; padding-left: 20px; display: grid; gap: 10px; font-size: 0.9rem; color: var(--gris); }
+.historique strong { color: var(--texte); }

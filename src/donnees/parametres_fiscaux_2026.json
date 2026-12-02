@@ -1,0 +1,21 @@
+{
+  "annee": 2026,
+  "verifie_le": "2026-12-02",
+  "taxes": {
+    "tps": 0.05,
+    "tvq": 0.09975
+  },
+  "sources": {
+    "taux_tps_tvq": "https://www.revenuquebec.ca/fr/entreprises/taxes/tpstvh-et-tvq/perception-de-la-tps-et-de-la-tvq/calcul-des-taxes/",
+    "taux_federal": "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-which-rate/calculator.html",
+    "taxe_primes_assurance": "https://www.revenuquebec.ca/fr/salle-de-presse/nouvelles-fiscales/details/2026-04-09/uniformisation-du-taux-de-la-taxe-sur-les-primes-dassurance-avec-celui-de-la-tvq/"
+  },
+  "notes": [
+    "TVQ calculée sur le prix excluant la TPS (Revenu Québec).",
+    "Les primes d'assurance ne portent pas de TPS/TVQ : la taxe sur les primes d'assurance n'est pas récupérable en CTI/RTI."
+  ],
+  "a_valider_avec_un_comptable": [
+    "Méthode rapide de TPS/TVQ : l'utilises-tu? (taux différents)",
+    "Ligne du TP-80 pour les frais de location de la clinique : 232 (Loyer) par défaut"
+  ]
+}

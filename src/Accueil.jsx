@@ -1,24 +1,78 @@
 // Écran d'accueil : « Ton prochain petit pas ».
-// Une seule action suggérée à la fois. Pour l'instant, il n'y a pas encore de
-// vraie suggestion : elles arriveront avec les dépenses (Phase 2) et la suite.
-export default function Accueil({ surVerrouiller }) {
+// Une seule action suggérée à la fois, choisie selon tes données.
+import { useEffect, useState } from 'react'
+import { listerDepenses } from './donnees/depenses.js'
+import { aujourdhui, enDollars } from './outils/argent.js'
+
+// Choisit LE prochain petit pas. Ordre de priorité : reçu manquant → 1re dépense → rien d'urgent.
+function prochainPas(depenses) {
+  const actives = depenses.filter((d) => d.statut === 'active')
+  const sansRecu = actives.find((d) => d.recuManquant)
+  if (sansRecu)
+    return {
+      emoji: '📷',
+      titre: 'Ajoute la photo d\'un reçu',
+      texte: `${sansRecu.fournisseur || 'Dépense'} du ${sansRecu.date} (${enDollars(sansRecu.montantCents)}) n'a pas encore de reçu.`,
+      bouton: 'Ajouter la photo',
+      action: { nom: 'depense', id: sansRecu.id, initial: sansRecu, etapeDepart: 1 },
+    }
+  if (depenses.length === 0)
+    return {
+      emoji: '🧾',
+      titre: 'Ajoute ta première dépense',
+      texte: 'Ton prochain achat pour la masso (huile, draps…) : prends le reçu en photo ici.',
+      bouton: '+ Ajouter une dépense',
+      action: { nom: 'depense' },
+    }
+  return {
+    emoji: '👌',
+    titre: 'Tout est à jour',
+    texte: 'As-tu acheté quelque chose pour la masso aujourd\'hui?',
+    bouton: null,
+  }
+}
+
+export default function Accueil({ naviguer, surVerrouiller }) {
+  const [depenses, setDepenses] = useState(null)
+
+  useEffect(() => {
+    listerDepenses().then(setDepenses)
+  }, [])
+
+  const pas = depenses ? prochainPas(depenses) : null
+  const mois = aujourdhui().slice(0, 7)
+  const totalMois = (depenses || [])
+    .filter((d) => d.statut === 'active' && d.date.startsWith(mois))
+    .reduce((s, d) => s + d.montantCents, 0)
+
   return (
     <div className="accueil">
       {/* Bandeau bleu marine avec le logo en blanc */}
       <header className="entete">
         <img className="logo-entete" src="logo-blanc.png" alt="C-A Nicol Massothérapie" />
-        <button className="bouton-verrou" onClick={surVerrouiller} aria-label="Verrouiller l'app">
-          🔒
-        </button>
+        <button className="bouton-verrou" onClick={surVerrouiller} aria-label="Verrouiller l'app">🔒</button>
       </header>
 
       <main className="contenu">
-        <section className="carte-pas">
-          <p className="etiquette">— Ton prochain petit pas —</p>
-          <p className="grand-emoji" aria-hidden="true">🎉</p>
-          <h2>Ton app fonctionne&nbsp;!</h2>
-          <p>Bientôt, ici : « Ajoute ta première dépense ». C'est la Phase 2.</p>
-        </section>
+        {pas && (
+          <section className="carte-pas">
+            <p className="etiquette">— Ton prochain petit pas —</p>
+            <p className="grand-emoji" aria-hidden="true">{pas.emoji}</p>
+            <h2>{pas.titre}</h2>
+            <p>{pas.texte}</p>
+            {pas.bouton && (
+              <button className="gros-bouton principal" onClick={() => naviguer(pas.action)}>{pas.bouton}</button>
+            )}
+          </section>
+        )}
+
+        <div className="actions-accueil">
+          <button className="gros-bouton principal" onClick={() => naviguer({ nom: 'depense' })}>+ Dépense</button>
+          <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'liste' })}>
+            Mes dépenses
+            {depenses?.length > 0 && <small> · {enDollars(totalMois)} ce mois-ci</small>}
+          </button>
+        </div>
       </main>
     </div>
   )

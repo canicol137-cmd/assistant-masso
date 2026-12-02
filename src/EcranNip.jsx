@@ -35,7 +35,7 @@ export default function EcranNip({ mode, surSucces }) {
         setSaisie('')
       } else if (saisie === premierNip) {
         await creerNip(saisie)
-        surSucces()
+        await surSucces(saisie)
       } else {
         setMessage('Les deux NIP ne sont pas pareils. On recommence.')
         setPremierNip(null)
@@ -43,7 +43,7 @@ export default function EcranNip({ mode, surSucces }) {
       }
     } else {
       if (await verifierNip(saisie)) {
-        surSucces()
+        await surSucces(saisie) // le NIP sert aussi à ouvrir le coffre chiffré
       } else {
         // Mauvais NIP : on attend un peu plus longtemps à chaque erreur
         const n = echecs + 1
