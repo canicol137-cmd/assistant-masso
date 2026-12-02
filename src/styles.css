@@ -384,3 +384,28 @@ button { font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap
   min-width: 0;
 }
 .ligne-loisir .retirer { width: 40px; height: 40px; border: none; border-radius: 50%; background: var(--marine-pale); color: var(--marine); }
+
+/* ----- Notes de séance ----- */
+.progression button.pas { background: none; border: none; padding: 0; font: inherit; cursor: pointer; }
+.echelle { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; }
+.echelle button { height: 42px; border-radius: 10px; border: 1.5px solid var(--marine-pale); background: white; color: var(--marine); font-weight: 700; padding: 0; }
+.echelle button.choisi { background: var(--marine); color: white; border-color: var(--marine); }
+.puces { display: flex; flex-wrap: wrap; gap: 8px; }
+.puce { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--marine); background: white; color: var(--marine); font-size: 0.95rem; }
+.puce.choisie { background: var(--marine); color: white; }
+.puce.ajout { border-style: dashed; }
+.ajout-puce { display: flex; gap: 6px; }
+.ajout-puce input { font: inherit; padding: 8px 12px; border: 1.5px solid var(--marine); border-radius: 999px; width: 160px; }
+.sous-titre-carte { margin: 4px 0 0; font-weight: 700; color: var(--marine-doux); font-size: 0.9rem; }
+.zone-dictee { font: inherit; font-size: 1.05rem; line-height: 1.5; padding: 14px; border: 1.5px solid #cfd8ea; border-radius: 14px; width: 100%; resize: vertical; }
+.zone-dictee:focus { outline: 2px solid var(--marine); }
+p.alerte { margin: 0; font-weight: 700; }
+.statut-note { text-align: center; font-weight: 700; margin: 0; padding: 10px; border-radius: 14px; }
+.statut-note.validee { background: #e8f5ec; color: #1d7a3d; }
+.statut-note.brouillon { background: #fff9db; color: #5c4a00; }
+.texte-dictee { white-space: pre-wrap; background: var(--fond); padding: 12px; border-radius: 12px; margin: 0; line-height: 1.5; }
+.carte.rappel { background: #fff7e6; }
+.carte.rappel p { margin: 0; }
+.liste-seances { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ligne-seance { width: 100%; text-align: left; display: grid; gap: 2px; padding: 10px 12px; border: none; border-radius: 14px; background: var(--fond); color: var(--texte); }
+.ligne-seance small { color: var(--gris); }

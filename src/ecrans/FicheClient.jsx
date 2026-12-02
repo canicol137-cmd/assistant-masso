@@ -4,17 +4,21 @@ import { historiqueClient } from '../donnees/clients.js'
 import { calculerAlertes } from '../donnees/alertes.js'
 import { QUESTIONS_SANTE, age } from '../donnees/questionnaire.js'
 import BlocAlertes from '../composants/BlocAlertes.jsx'
+import { seancesDuClient } from '../donnees/seances.js'
 
 const ouiNon = (v) => (v === true ? 'Oui' : v === false ? 'Non' : '—')
 const dateFr = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : '—')
 
-export default function FicheClient({ id, surMettreAJour, surSigner, surRetour }) {
+export default function FicheClient({ id, surMettreAJour, surSigner, surNouvelleSeance, surOuvrirSeance, surRetour }) {
   const [versions, setVersions] = useState(null)
   const [voirSante, setVoirSante] = useState(false)
   const [texteVu, setTexteVu] = useState(null) // consentement dont on affiche le texte signé
 
+  const [seances, setSeances] = useState([])
+
   useEffect(() => {
     historiqueClient(id).then(setVersions)
+    seancesDuClient(id).then(setSeances)
   }, [id])
 
   if (!versions) return <p className="info centre">Chargement…</p>
@@ -33,6 +37,34 @@ export default function FicheClient({ id, surMettreAJour, surSigner, surRetour }
         <p className="info centre">{age(c.dateNaissance)} ans · {c.sexe} · code {c.code}</p>
 
         <BlocAlertes alertes={alertes} />
+
+        {seances.find((x) => x.aSeRappeler?.trim()) && (
+          <section className="carte rappel">
+            <p className="etiquette">— 💬 À se rappeler —</p>
+            <p>{seances.find((x) => x.aSeRappeler?.trim()).aSeRappeler}</p>
+          </section>
+        )}
+        {seances[0]?.prochainRdv?.quoi && (
+          <p className="info centre">Prévu la dernière fois : <strong>{seances[0].prochainRdv.quoi}</strong></p>
+        )}
+
+        <button className="gros-bouton principal" onClick={surNouvelleSeance}>📝 Nouvelle séance</button>
+
+        {seances.length > 0 && (
+          <section className="carte">
+            <p className="etiquette">— Séances ({seances.length}) —</p>
+            <ul className="liste-seances">
+              {seances.map((x) => (
+                <li key={x.id}>
+                  <button className="ligne-seance" onClick={() => surOuvrirSeance(x.id)}>
+                    <span>{x.statut === 'validee' ? '🔒' : '📝'} {new Date(x.date + 'T12:00:00').toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric' })} · {x.raison || '—'}</span>
+                    <small>stress {x.avant.stress ?? '—'}→{x.apres.stress ?? '—'} · inconfort {x.avant.inconfort ?? '—'}→{x.apres.inconfort ?? '—'}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className="carte">
           <p className="etiquette">— Avant la séance —</p>

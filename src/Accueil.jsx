@@ -4,12 +4,23 @@ import { useEffect, useState } from 'react'
 import { listerDepenses } from './donnees/depenses.js'
 import { listerRevenus } from './donnees/revenus.js'
 import { lireReglages } from './donnees/reglages.js'
+import { toutesLesSeances } from './donnees/seances.js'
 import { aujourdhui, enDollars } from './outils/argent.js'
 import { synchroniser, useEtatSynchro } from './synchro/synchroniser.js'
 
 // Choisit LE prochain petit pas. Priorité : argent à mettre de côté → reçu manquant
 // → premier revenu → première dépense → rien d'urgent.
-function prochainPas(depenses, revenus) {
+function prochainPas(depenses, revenus, seances) {
+  // 1. Une note de séance pas encore validée (dossier RMPQ à compléter)
+  const brouillon = seances.filter((s) => s.statut !== 'validee').sort((a, b) => a.date.localeCompare(b.date))[0]
+  if (brouillon)
+    return {
+      emoji: '📝',
+      titre: 'Valide ta note de séance',
+      texte: `La note du ${brouillon.date} n'est pas encore validée.`,
+      bouton: 'Ouvrir la note',
+      action: { nom: 'detailSeance', id: brouillon.id, clientId: brouillon.clientId },
+    }
   const aMettreDeCote = revenus.filter((r) => r.statut === 'actif' && !r.miseDeCoteFaite)
   if (aMettreDeCote.length > 0) {
     const total = aMettreDeCote.reduce((s, r) => s + r.miseDeCote.totalCents, 0)
@@ -65,6 +76,7 @@ const ilYa = (jours) => new Date(Date.now() - jours * 86400000).toLocaleDateStri
 export default function Accueil({ naviguer, surVerrouiller }) {
   const [depenses, setDepenses] = useState(null)
   const [revenus, setRevenus] = useState(null)
+  const [seances, setSeances] = useState(null)
   const [objectif, setObjectif] = useState(5)
   const synchro = useEtatSynchro()
 
@@ -72,11 +84,12 @@ export default function Accueil({ naviguer, surVerrouiller }) {
   useEffect(() => {
     listerDepenses().then(setDepenses)
     listerRevenus().then(setRevenus)
+    toutesLesSeances().then(setSeances)
     lireReglages().then((r) => setObjectif(r.objectifClientsSemaine))
   }, [synchro.recus])
 
-  const pret = depenses && revenus
-  const pas = pret ? prochainPas(depenses, revenus) : null
+  const pret = depenses && revenus && seances
+  const pas = pret ? prochainPas(depenses, revenus, seances) : null
 
   // Tableau de bord
   const mois = aujourdhui().slice(0, 7)

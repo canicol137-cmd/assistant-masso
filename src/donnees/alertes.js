@@ -18,6 +18,31 @@ const oui = (s, id) => s?.[id]?.oui === true
 const detail = (s, id, d) => s?.[id]?.oui === true && s[id].details?.[d] === true
 const precision = (s, id) => (s?.[id]?.precision ? ` (${s[id].precision})` : '')
 
+// Avertissements quand un OUTIL choisi pendant la séance entre en conflit avec le dossier
+// (REFERENCES 4.4 et 4.5). Retourne une liste de textes (vide = rien à signaler).
+export function conflitsOutils(client, outils = []) {
+  const s = client.sante || {}
+  const noms = outils.map((o) => o.nom)
+  const a = []
+  if (noms.includes('Vibromasseur')) {
+    if (detail(s, 'cardiaque', 'stimulateur')) a.push('Vibromasseur : le client a un stimulateur cardiaque.')
+    if (detail(s, 'accidents', 'metal')) a.push('Vibromasseur : plaques de métal ou vis — éviter la zone.')
+    if (oui(s, 'grossesse')) a.push('Vibromasseur : grossesse possible — jamais sur le ventre, ni sur les lombaires au 1er trimestre.')
+  }
+  if (noms.includes('Rubéfiant (MyoRub+)')) {
+    if (detail(s, 'allergies', 'soja')) a.push('MyoRub+ : le client est allergique au soja!')
+    if (oui(s, 'grossesse')) a.push('MyoRub+ : grossesse ou allaitement — consulter avant.')
+  }
+  if (noms.includes('Huile essentielle')) {
+    if (detail(s, 'allergies', 'he')) a.push('Huile essentielle : le client est allergique aux HE.')
+    if (detail(s, 'respiratoire', 'asthme')) a.push("Huile essentielle : asthme — pas d'inhalation ni de diffusion.")
+    const ans = age(client.dateNaissance)
+    if (ans !== null && ans < 12) a.push("Huile essentielle : enfant de moins de 12 ans — surtout en diffusion, jamais pure.")
+  }
+  if (noms.includes('Brosse hyperhémiante') && detail(s, 'phlebite', 'varices')) a.push('Brosse : jamais directement sur des varices saillantes.')
+  return a
+}
+
 export function calculerAlertes(client) {
   const s = client.sante || {}
   const a = []

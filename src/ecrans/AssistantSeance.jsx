@@ -1,0 +1,310 @@
+// Note de séance, selon le plan de séance de l'AMS, en 5 petites étapes :
+// 1. Avant (30 s)  2. Dictée (Wispr Flow)  3. Soins (gros boutons)  4. Après  5. Vérifier et valider
+// Sert aussi à CORRIGER une note (props « id » et « initial ») : la correction devient une nouvelle version.
+import { useEffect, useState } from 'react'
+import { historiqueClient } from '../donnees/clients.js'
+import { enregistrerReglages, lireReglages } from '../donnees/reglages.js'
+import { calculerAlertes, conflitsOutils } from '../donnees/alertes.js'
+import { CONSEILS, DUREES, MANOEUVRES, OUTILS, RAISONS, REFERENCES_PRO, ajouterSeance, manquantsPourValider, modifierSeance } from '../donnees/seances.js'
+import { PRESSIONS } from '../donnees/questionnaire.js'
+import { aujourdhui } from '../outils/argent.js'
+import BlocAlertes from '../composants/BlocAlertes.jsx'
+import Echelle from '../composants/Echelle.jsx'
+import Puces from '../composants/Puces.jsx'
+
+const NOMS_ETAPES = ['Avant', 'Dictée', 'Soins', 'Après', 'Valider']
+
+const SEANCE_VIDE = {
+  date: aujourdhui(),
+  raison: null,
+  duree: 60,
+  jour: { fievre: false, alcool: false, changement: '' },
+  avant: { stress: null, inconfort: null, zonesAEviter: '', pression: null },
+  tensions: { zonePrioritaire: '', depuis: '', moment: null, commentArrive: '', mouvements: '', zonesConnexes: ['', '', ''] },
+  dictee: '',
+  // L'AMS commence toujours par la routine du grand dos (activer le parasympathique)
+  manoeuvres: { procubitus: ['Routine du grand dos'], decubitus: [] },
+  outils: [],
+  huilesEssentielles: [],
+  produits: [],
+  constatations: '',
+  commentaireClient: '',
+  apres: { stress: null, inconfort: null },
+  conseils: [],
+  prochainRdv: { quand: '', quoi: '' },
+  reference: { vers: null, raison: '' },
+  aSeRappeler: '',
+}
+
+// Champ texte réutilisable
+function Champ({ libelle, valeur, surChangement, multiligne, ...autres }) {
+  return (
+    <label className="champ">
+      {libelle}
+      {multiligne
+        ? <textarea rows={3} value={valeur ?? ''} onChange={(e) => surChangement(e.target.value)} {...autres} />
+        : <input value={valeur ?? ''} onChange={(e) => surChangement(e.target.value)} {...autres} />}
+    </label>
+  )
+}
+
+function Choix({ libelle, options, valeur, surChangement, format = (o) => o }) {
+  return (
+    <div className="champ">
+      {libelle}
+      <div className={'choix' + (options.length === 3 ? ' trois' : '')}>
+        {options.map((o) => <button key={o} className={valeur === o ? 'choisi' : ''} onClick={() => surChangement(o)}>{format(o)}</button>)}
+      </div>
+    </div>
+  )
+}
+
+export default function AssistantSeance({ clientId, id, initial, surTermine, surQuitter }) {
+  const correction = Boolean(id)
+  const [client, setClient] = useState(null)
+  const [reglages, setReglages] = useState(null)
+  const [etape, setEtape] = useState(correction ? 5 : 1)
+  const [s, setS] = useState(initial ?? null)
+  const [raisonCorrection, setRaisonCorrection] = useState('')
+  const [erreur, setErreur] = useState('')
+  const [occupe, setOccupe] = useState(false)
+
+  useEffect(() => {
+    historiqueClient(clientId).then((v) => {
+      const c = v.at(-1).contenu
+      setClient(c)
+      // Nouvelle séance : on reprend les zones à éviter et la pression du dossier
+      setS((x) => x ?? { ...SEANCE_VIDE, clientId, avant: { ...SEANCE_VIDE.avant, zonesAEviter: c.zonesAEviter || '', pression: c.pression || null } })
+    })
+    lireReglages().then(setReglages)
+  }, [clientId])
+
+  if (!client || !reglages || !s) return <p className="info centre">Chargement…</p>
+
+  const maj = (champs) => setS((x) => ({ ...x, ...champs }))
+  const majDans = (cle, champs) => setS((x) => ({ ...x, [cle]: { ...x[cle], ...champs } }))
+  const ajouterAListe = (cle, valeur) => {
+    const liste = [...(reglages[cle] || []), valeur]
+    setReglages({ ...reglages, [cle]: liste })
+    enregistrerReglages({ [cle]: liste })
+  }
+
+  const alertes = calculerAlertes(client)
+  const conflits = conflitsOutils(client, s.outils)
+  const manque = manquantsPourValider(s)
+  const nomsOutils = s.outils.map((o) => o.nom)
+
+  function basculerOutils(noms) {
+    maj({ outils: noms.map((n) => s.outils.find((o) => o.nom === n) ?? { nom: n, ou: '' }) })
+  }
+
+  async function enregistrer(valider) {
+    if (valider && manque.length) return setErreur('Impossible de valider : il manque ' + manque.join(', ') + '.')
+    if (correction && initial?.statut === 'validee' && !raisonCorrection.trim()) return setErreur('Indique pourquoi tu corriges une note validée.')
+    setOccupe(true)
+    try {
+      // eslint-disable-next-line no-unused-vars
+      const { id: _id, version, enregistreLe, ...contenu } = s
+      contenu.statut = valider ? 'validee' : 'brouillon'
+      if (valider && !contenu.valideeLe) contenu.valideeLe = new Date().toISOString()
+      // On retient les huiles et produits pour les proposer la prochaine fois
+      const nouveauxHE = s.huilesEssentielles.filter((h) => !reglages.huilesEssentiellesConnues.includes(h))
+      const nouveauxProduits = s.produits.filter((p) => !reglages.produitsConnus.includes(p))
+      if (nouveauxHE.length || nouveauxProduits.length)
+        await enregistrerReglages({
+          huilesEssentiellesConnues: [...reglages.huilesEssentiellesConnues, ...nouveauxHE],
+          produitsConnus: [...reglages.produitsConnus, ...nouveauxProduits],
+        })
+      if (correction) await modifierSeance(id, contenu, raisonCorrection.trim())
+      else await ajouterSeance(contenu)
+      surTermine()
+    } catch (e) {
+      setErreur("Oups, l'enregistrement n'a pas marché : " + e.message)
+      setOccupe(false)
+    }
+  }
+
+  return (
+    <div className="page">
+      <header className="barre-haut">
+        <button className="bouton-retour" onClick={surQuitter}>← Annuler</button>
+        <span className="titre-page">{client.prenom} {client.nom}</span>
+      </header>
+
+      <div className="progression" aria-label={`Étape ${etape} sur 5`}>
+        {NOMS_ETAPES.map((nom, i) => (
+          <button key={nom} className={'pas' + (i + 1 <= etape ? ' fait' : '')} onClick={() => setEtape(i + 1)}>
+            <span className="trait" />
+            <span className="nom-pas">{nom}</span>
+          </button>
+        ))}
+      </div>
+
+      <main className="contenu pile-cartes">
+        {etape === 1 && (
+          <>
+            <BlocAlertes alertes={alertes} />
+            <section className="carte">
+              <h2>Aujourd'hui</h2>
+              <label className="case"><input type="checkbox" checked={s.jour.fievre} onChange={(e) => majDans('jour', { fievre: e.target.checked })} /> Le client a de la fièvre ou une infection contagieuse</label>
+              <label className="case"><input type="checkbox" checked={s.jour.alcool} onChange={(e) => majDans('jour', { alcool: e.target.checked })} /> Alcool, drogue ou médicament qui affecte ses facultés (3 dernières heures)</label>
+              {(s.jour.fievre || s.jour.alcool) && <p className="alerte rouge">NE PAS MASSER. {s.jour.fievre ? 'Fièvre ou contagion : inviter à consulter (4.6).' : 'Facultés affaiblies : ne pas intervenir (RMPQ 4.1.1 g).'}</p>}
+              <Champ libelle="Changement à sa santé depuis la dernière fois?" placeholder="Aucun" valeur={s.jour.changement} surChangement={(v) => majDans('jour', { changement: v })} />
+              {s.jour.changement.trim() && <p className="info">💡 Pense à mettre à jour son questionnaire de santé (fiche → Mettre à jour le dossier).</p>}
+            </section>
+            <section className="carte">
+              <h2>Avant la séance</h2>
+              <Champ libelle="Date" type="date" valeur={s.date} surChangement={(v) => maj({ date: v })} />
+              <Choix libelle="Raison de la visite" options={RAISONS} valeur={s.raison} surChangement={(v) => maj({ raison: v })} />
+              <Choix libelle="Durée" options={DUREES} valeur={s.duree} surChangement={(v) => maj({ duree: v })} format={(d) => `${d} min`} />
+              <Echelle libelle="Stress" valeur={s.avant.stress} surChangement={(v) => majDans('avant', { stress: v })} />
+              <Echelle libelle="Inconfort" valeur={s.avant.inconfort} surChangement={(v) => majDans('avant', { inconfort: v })} />
+              <Champ libelle="Zones à ne pas masser" valeur={s.avant.zonesAEviter} surChangement={(v) => majDans('avant', { zonesAEviter: v })} />
+              <Choix libelle="Pression désirée" options={PRESSIONS} valeur={s.avant.pression} surChangement={(v) => majDans('avant', { pression: v })} />
+              <p className="info">Valide la pression dans les 3 premières minutes.</p>
+            </section>
+            {s.raison === 'Tensions musculaires' && (
+              <section className="carte">
+                <h2>Tensions musculaires</h2>
+                <Champ libelle="Zone prioritaire" valeur={s.tensions.zonePrioritaire} surChangement={(v) => majDans('tensions', { zonePrioritaire: v })} />
+                <Champ libelle="Depuis quand? (mm/aaaa)" placeholder="ex. 11/2026" valeur={s.tensions.depuis} surChangement={(v) => majDans('tensions', { depuis: v })} />
+                <Choix libelle="Plus présent le…" options={['Matin', 'Soir', 'Les deux']} valeur={s.tensions.moment} surChangement={(v) => majDans('tensions', { moment: v })} />
+                <Champ libelle="Comment c'est arrivé?" valeur={s.tensions.commentArrive} surChangement={(v) => majDans('tensions', { commentArrive: v })} />
+                <Champ libelle="Mouvements qui recréent l'inconfort" valeur={s.tensions.mouvements} surChangement={(v) => majDans('tensions', { mouvements: v })} />
+                {[0, 1, 2].map((i) => (
+                  <Champ key={i} libelle={`Zone connexe ${i + 1}`} valeur={s.tensions.zonesConnexes[i]}
+                    surChangement={(v) => majDans('tensions', { zonesConnexes: s.tensions.zonesConnexes.map((z, j) => (j === i ? v : z)) })} />
+                ))}
+                <p className="info">Répartition AMS (60 min) : ~20 min détente du dos (routine du grand dos), max 20 min sur la zone prioritaire, ~20 min zones connexes. Outils dans l'ordre : HE → rubéfiant → brosse, puis vibromasseur et chaleur.</p>
+              </section>
+            )}
+          </>
+        )}
+
+        {etape === 2 && (
+          <section className="carte">
+            <h2>Ta dictée</h2>
+            <p className="info">Après la séance, dicte librement avec Wispr Flow : ce que tu as fait, ce que tu as constaté, ce que le client a dit. Ce texte est gardé tel quel, pour toujours.</p>
+            {initial?.statut === 'validee' && <p className="info">🔒 La dictée d'une note validée ne se modifie plus (elle reste la trace originale).</p>}
+            <textarea className="zone-dictee" rows={12} value={s.dictee} readOnly={initial?.statut === 'validee'}
+              onChange={(e) => maj({ dictee: e.target.value })} placeholder="Touche ici, puis active Wispr Flow…" />
+            <p className="info">{s.dictee.trim().split(/\s+/).filter(Boolean).length} mots</p>
+          </section>
+        )}
+
+        {etape === 3 && (
+          <>
+            <section className="carte">
+              <h2>Manœuvres</h2>
+              <p className="sous-titre-carte">Procubitus (sur le ventre)</p>
+              <Puces choix={[...MANOEUVRES, ...reglages.manoeuvresPerso]} choisis={s.manoeuvres.procubitus}
+                surChangement={(l) => majDans('manoeuvres', { procubitus: l })} surAjoutChoix={(v) => ajouterAListe('manoeuvresPerso', v)} />
+              <p className="sous-titre-carte">Décubitus (sur le dos)</p>
+              <Puces choix={[...MANOEUVRES, ...reglages.manoeuvresPerso]} choisis={s.manoeuvres.decubitus}
+                surChangement={(l) => majDans('manoeuvres', { decubitus: l })} surAjoutChoix={(v) => ajouterAListe('manoeuvresPerso', v)} />
+            </section>
+            <section className="carte">
+              <h2>Outils</h2>
+              <Puces choix={[...OUTILS, ...reglages.outilsPerso]} choisis={nomsOutils} surChangement={basculerOutils} surAjoutChoix={(v) => ajouterAListe('outilsPerso', v)} />
+              {conflits.map((t) => <p key={t} className="alerte rouge">⚠️ {t}</p>)}
+              {s.outils.map((o, i) => (
+                <Champ key={o.nom} libelle={`${o.nom} : où?`} valeur={o.ou}
+                  surChangement={(v) => maj({ outils: s.outils.map((x, j) => (j === i ? { ...x, ou: v } : x)) })} />
+              ))}
+              {nomsOutils.includes('Huile essentielle') && (
+                <>
+                  <p className="sous-titre-carte">Quelles huiles essentielles?</p>
+                  <Puces choix={reglages.huilesEssentiellesConnues.length ? reglages.huilesEssentiellesConnues : ['Marjolaine']} choisis={s.huilesEssentielles}
+                    surChangement={(l) => maj({ huilesEssentielles: l })} texteAjout="+ Autre HE" />
+                </>
+              )}
+            </section>
+            <section className="carte">
+              <h2>Huiles et produits</h2>
+              <p className="info">Note chaque produit utilisé (pour retracer une réaction).</p>
+              <Puces choix={reglages.produitsConnus} choisis={s.produits} surChangement={(l) => maj({ produits: l })} texteAjout="+ Produit" />
+            </section>
+          </>
+        )}
+
+        {etape === 4 && (
+          <>
+            <section className="carte">
+              <h2>Après la séance</h2>
+              <Echelle libelle="Stress après" valeur={s.apres.stress} surChangement={(v) => majDans('apres', { stress: v })} />
+              <Echelle libelle="Inconfort après" valeur={s.apres.inconfort} surChangement={(v) => majDans('apres', { inconfort: v })} />
+              <Champ libelle="Tes constatations (ex. contractures, congestion tissulaire)" multiligne valeur={s.constatations} surChangement={(v) => maj({ constatations: v })} />
+              <Champ libelle="Commentaire du client" valeur={s.commentaireClient} surChangement={(v) => maj({ commentaireClient: v })} />
+            </section>
+            <section className="carte">
+              <h2>Conseils donnés</h2>
+              <Puces choix={[...CONSEILS, ...reglages.conseilsPerso]} choisis={s.conseils} surChangement={(l) => maj({ conseils: l })} surAjoutChoix={(v) => ajouterAListe('conseilsPerso', v)} />
+            </section>
+            <section className="carte">
+              <h2>Prochain rendez-vous</h2>
+              <Champ libelle="Quand?" placeholder="ex. dans 7 jours" valeur={s.prochainRdv.quand} surChangement={(v) => majDans('prochainRdv', { quand: v })} />
+              <Champ libelle="Pour travailler quoi?" valeur={s.prochainRdv.quoi} surChangement={(v) => majDans('prochainRdv', { quoi: v })} />
+              <div className="champ">
+                Référence à un autre professionnel?
+                <div className="puces">
+                  <button className={'puce' + (!s.reference.vers ? ' choisie' : '')} onClick={() => majDans('reference', { vers: null })}>Aucune</button>
+                  {REFERENCES_PRO.map((r) => (
+                    <button key={r} className={'puce' + (s.reference.vers === r ? ' choisie' : '')} onClick={() => majDans('reference', { vers: r })}>{r}</button>
+                  ))}
+                </div>
+              </div>
+              {s.reference.vers && <Champ libelle="Pourquoi?" valeur={s.reference.raison} surChangement={(v) => majDans('reference', { raison: v })} />}
+            </section>
+            <section className="carte">
+              <h2>💬 À se rappeler</h2>
+              <p className="info">Ce que le client t'a raconté (voyage, famille, projets), pour lui en reparler la prochaine fois. Reste respectueux : ça fait partie de son dossier.</p>
+              <Champ libelle="" multiligne valeur={s.aSeRappeler} surChangement={(v) => maj({ aSeRappeler: v })} placeholder="ex. Part en voyage au Portugal le 15 décembre" />
+            </section>
+          </>
+        )}
+
+        {etape === 5 && (
+          <section className="carte">
+            <h2>On vérifie</h2>
+            <dl className="resume">
+              <dt>Date</dt><dd>{s.date}</dd>
+              <dt>Raison</dt><dd>{s.raison || '—'}</dd>
+              <dt>Durée</dt><dd>{s.duree} min</dd>
+              <dt>Stress</dt><dd>{s.avant.stress ?? '—'} → {s.apres.stress ?? '—'} /10</dd>
+              <dt>Inconfort</dt><dd>{s.avant.inconfort ?? '—'} → {s.apres.inconfort ?? '—'} /10</dd>
+              <dt>Procubitus</dt><dd>{s.manoeuvres.procubitus.join(', ') || '—'}</dd>
+              <dt>Décubitus</dt><dd>{s.manoeuvres.decubitus.join(', ') || '—'}</dd>
+              <dt>Outils</dt><dd>{s.outils.map((o) => o.nom + (o.ou ? ` (${o.ou})` : '')).join(', ') || '—'}</dd>
+              {s.huilesEssentielles.length > 0 && <><dt>HE</dt><dd>{s.huilesEssentielles.join(', ')}</dd></>}
+              <dt>Produits</dt><dd>{s.produits.join(', ') || '—'}</dd>
+              <dt>Conseils</dt><dd>{s.conseils.join(', ') || '—'}</dd>
+              <dt>Prochain RDV</dt><dd>{[s.prochainRdv.quand, s.prochainRdv.quoi].filter(Boolean).join(' — ') || '—'}</dd>
+              {s.reference.vers && <><dt>Référence</dt><dd>{s.reference.vers}{s.reference.raison && ` — ${s.reference.raison}`}</dd></>}
+              <dt>Dictée</dt><dd>{s.dictee.trim() ? `${s.dictee.trim().split(/\s+/).length} mots` : '—'}</dd>
+            </dl>
+            {manque.length > 0
+              ? <p className="alerte orange">Pour valider, il manque : {manque.join(', ')}.</p>
+              : <p className="info succes">✅ Tous les éléments obligatoires du RMPQ sont là.</p>}
+            {correction && (
+              <Champ libelle="Pourquoi tu corriges? (gardé dans l'historique)" valeur={raisonCorrection} surChangement={setRaisonCorrection} />
+            )}
+            <p className="info">Une note validée est datée et verrouillée. Une correction restera possible, avec l'historique.</p>
+          </section>
+        )}
+
+        <p className="message" role="alert">{erreur}</p>
+
+        <div className="navigation">
+          {etape > 1 && <button className="gros-bouton secondaire" onClick={() => { setErreur(''); setEtape(etape - 1); window.scrollTo(0, 0) }}>← Retour</button>}
+          {etape < 5 && <button className="gros-bouton principal" onClick={() => { setErreur(''); setEtape(etape + 1); window.scrollTo(0, 0) }}>Suivant →</button>}
+        </div>
+        {etape === 5 && (
+          <div className="navigation">
+            {initial?.statut !== 'validee' && <button className="gros-bouton secondaire" disabled={occupe} onClick={() => enregistrer(false)}>Garder en brouillon</button>}
+            <button className="gros-bouton principal" disabled={occupe} onClick={() => enregistrer(true)}>{occupe ? 'Un instant…' : '✅ Valider la note'}</button>
+          </div>
+        )}
+      </main>
+    </div>
+  )
+}

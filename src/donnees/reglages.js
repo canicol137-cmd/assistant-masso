@@ -18,6 +18,12 @@ export const REGLAGES_PAR_DEFAUT = {
   nomClinique: '',
   courrielPro: '',
   telephonePro: '',
+  // Tes ajouts aux listes de la note de séance (nouvelles techniques apprises, etc.)
+  manoeuvresPerso: [],
+  outilsPerso: [],
+  conseilsPerso: [],
+  produitsConnus: [], // huiles et produits déjà utilisés (pour aller plus vite)
+  huilesEssentiellesConnues: [],
 }
 
 export const coordonneesCompletes = (r) =>
