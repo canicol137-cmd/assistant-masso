@@ -249,3 +249,10 @@ button { font: inherit; cursor: pointer; }
 
 .historique ol { margin: 0; padding-left: 20px; display: grid; gap: 10px; font-size: 0.9rem; color: var(--gris); }
 .historique strong { color: var(--texte); }
+
+/* ----- Synchronisation ----- */
+.bouton-synchro { margin-top: 28px; border-style: dashed; }
+.etat-synchro { margin-top: 24px; color: var(--gris); text-decoration: none; }
+.lien-bas { margin-top: 24px; }
+.carte.gauche { text-align: left; margin-bottom: 4px; }
+.page .carte-pas .gros-bouton { margin-top: 20px; }

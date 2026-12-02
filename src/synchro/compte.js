@@ -1,0 +1,86 @@
+// Ton compte de synchronisation : créer, se connecter, récupérer la clé.
+import { supabase } from './config.js'
+import { deriverDepuisPhrase } from '../securite/phrase.js'
+import { adopterCle, desceller, memeCle, sceller } from '../securite/coffre.js'
+import { versionsBrutes } from '../donnees/base.js'
+
+const CLE_REGLAGE = 'assistantMasso.synchro'
+
+export const synchroActive = () => localStorage.getItem(CLE_REGLAGE) !== null
+export const courrielSynchro = () => JSON.parse(localStorage.getItem(CLE_REGLAGE) || '{}').courriel
+const marquerActive = (courriel) => localStorage.setItem(CLE_REGLAGE, JSON.stringify({ courriel }))
+
+// Traduit les messages d'erreur de Supabase en français simple
+function erreurLisible(e) {
+  const m = (e?.message || '').toLowerCase()
+  if (m.includes('invalid login')) return 'Courriel ou phrase secrète incorrect.'
+  if (m.includes('email not confirmed')) return "Ton courriel n'est pas encore confirmé : clique sur le lien reçu par courriel, puis réessaie."
+  if (m.includes('already registered')) return 'Un compte existe déjà avec ce courriel : utilise « Me connecter ».'
+  if (m.includes('rate limit')) return 'Trop d\'essais d\'un coup. Attends quelques minutes.'
+  if (m.includes('fetch')) return 'Pas de connexion Internet.'
+  return e?.message || 'Erreur inconnue.'
+}
+
+// ÉTAPE 1 (sur le téléphone, une seule fois) : créer le compte.
+// Retourne 'confirmer-courriel' si Supabase demande de cliquer le lien reçu.
+export async function creerCompte(courriel, phrase) {
+  const { motDePasse } = await deriverDepuisPhrase(courriel, phrase)
+  const { data, error } = await supabase.auth.signUp({
+    email: courriel.trim(),
+    password: motDePasse,
+    options: { emailRedirectTo: 'https://canicol137-cmd.github.io/assistant-masso/' },
+  })
+  if (error) throw new Error(erreurLisible(error))
+  return data.session ? 'connecte' : 'confirmer-courriel'
+}
+
+// ÉTAPE 2 (téléphone) : se connecter et déposer en ligne l'enveloppe « phrase secrète »
+// de la clé actuelle. Le coffre doit être ouvert (app déverrouillée).
+export async function activerSurCetAppareil(courriel, phrase) {
+  const { cleScellage, motDePasse } = await deriverDepuisPhrase(courriel, phrase)
+  const { error } = await supabase.auth.signInWithPassword({ email: courriel.trim(), password: motDePasse })
+  if (error) throw new Error(erreurLisible(error))
+
+  const { data: existant, error: e2 } = await supabase.from('coffre').select('iv, enveloppe').maybeSingle()
+  if (e2) throw new Error(erreurLisible(e2))
+  if (existant) {
+    // Un coffre existe déjà en ligne : il doit contenir la MÊME clé que cet appareil
+    const cleEnLigne = await desceller(cleScellage, existant).catch(() => null)
+    if (!cleEnLigne) throw new Error('Phrase secrète incorrecte pour ce compte.')
+    if (!(await memeCle(cleEnLigne)))
+      throw new Error('Ce compte existe déjà avec d\'autres données. Verrouille l\'app (🔒) et touche « NIP oublié? » pour te connecter avec ta phrase secrète.')
+  } else {
+    const { error: e3 } = await supabase.from('coffre').insert(await sceller(cleScellage))
+    if (e3) throw new Error(erreurLisible(e3))
+  }
+  marquerActive(courriel.trim())
+}
+
+// NOUVEL APPAREIL (PC) ou NIP OUBLIÉ : se connecter et récupérer la clé avec la phrase.
+// Après ça, l'app demande de choisir un NIP pour cet appareil.
+export async function recupererAvecPhrase(courriel, phrase) {
+  const { cleScellage, motDePasse } = await deriverDepuisPhrase(courriel, phrase)
+  const { error } = await supabase.auth.signInWithPassword({ email: courriel.trim(), password: motDePasse })
+  if (error) throw new Error(erreurLisible(error))
+  const { data: coffre, error: e2 } = await supabase.from('coffre').select('iv, enveloppe').maybeSingle()
+  if (e2) throw new Error(erreurLisible(e2))
+  if (!coffre) throw new Error("Aucune donnée en ligne pour ce compte. Active d'abord la synchronisation sur ton téléphone.")
+  const cle = await desceller(cleScellage, coffre).catch(() => null)
+  if (!cle) throw new Error('Phrase secrète incorrecte.')
+  await verifierCompatibilite(cle)
+  adopterCle(cle)
+  marquerActive(courriel.trim())
+}
+
+// Si cet appareil contient déjà des données, elles doivent s'ouvrir avec la clé en ligne
+// (sinon ce sont deux « coffres » différents, et on refuse pour ne rien perdre).
+async function verifierCompatibilite(cle) {
+  const locales = await versionsBrutes()
+  if (locales.length === 0) return
+  try {
+    // Essai de déchiffrement direct (sans changer la clé en mémoire)
+    await crypto.subtle.decrypt({ name: 'AES-GCM', iv: locales[0].iv }, cle, locales[0].donnees)
+  } catch {
+    throw new Error('Cet appareil contient déjà d\'autres données qui ne viennent pas de ce compte. Rien n\'a été changé.')
+  }
+}

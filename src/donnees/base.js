@@ -62,6 +62,39 @@ export async function dernieresVersions(type) {
   )
 }
 
+// --- Accès « brut » (données toujours chiffrées), utilisé par la synchronisation ---
+
+export async function versionsBrutes() {
+  return (await base).getAll('versions')
+}
+
+// Ajoute une version reçue d'un autre appareil (ignorée si on l'a déjà)
+export async function importerVersion(v) {
+  const db = await base
+  if (!(await db.get('versions', [v.idEcriture, v.version]))) await db.add('versions', v)
+}
+
+// Rare : deux appareils ont créé la même version hors ligne. On renumérote
+// la nôtre (même contenu chiffré, nouveau numéro) pour garder les deux.
+export async function renumeroterVersion(v, nouveauNumero) {
+  const db = await base
+  const tx = db.transaction('versions', 'readwrite')
+  await tx.store.add({ ...v, version: nouveauNumero })
+  await tx.store.delete([v.idEcriture, v.version])
+  await tx.done
+}
+
+export async function idsPhotos() {
+  return (await base).getAllKeys('photos')
+}
+export async function photoBrute(id) {
+  return (await base).get('photos', id)
+}
+export async function importerPhoto(p) {
+  const db = await base
+  if (!(await db.get('photos', p.id))) await db.add('photos', p)
+}
+
 // Range une photo (ou un PDF) de reçu, chiffrée. Retourne son identifiant.
 export async function enregistrerPhoto(fichier) {
   const db = await base

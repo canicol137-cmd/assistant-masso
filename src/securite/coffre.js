@@ -2,19 +2,18 @@
 //
 // Comment ça marche, en simple :
 // - Une clé de données aléatoire et très forte est créée la première fois.
-// - Cette clé est rangée « dans une enveloppe » scellée avec ton NIP.
-// - Quand tu tapes ton NIP, on ouvre l'enveloppe et la clé reste en mémoire
-//   seulement tant que l'app est déverrouillée. Au verrouillage, on l'oublie.
-// - Plus tard (synchronisation), une 2e enveloppe sera scellée avec ta phrase
-//   secrète, pour retrouver tes données sur ton PC ou si tu oublies ton NIP.
+// - Sur chaque appareil, cette clé est rangée « dans une enveloppe » scellée avec ton NIP.
+// - Une 2e enveloppe, scellée avec ta PHRASE SECRÈTE, est gardée en ligne (Supabase) :
+//   elle sert à retrouver la même clé sur ton PC, ou si tu oublies ton NIP.
+// - La clé reste en mémoire seulement tant que l'app est déverrouillée.
 
 const CLE_STOCKAGE = 'assistantMasso.coffre'
 let cleDonnees = null // la clé, seulement en mémoire
 
-const enHex = (octets) => [...new Uint8Array(octets)].map((o) => o.toString(16).padStart(2, '0')).join('')
-const deHex = (hex) => new Uint8Array(hex.match(/.{2}/g).map((h) => parseInt(h, 16)))
+export const enHex = (octets) => [...new Uint8Array(octets)].map((o) => o.toString(16).padStart(2, '0')).join('')
+export const deHex = (hex) => new Uint8Array(hex.match(/.{2}/g).map((h) => parseInt(h, 16)))
 
-// Fabrique la clé qui scelle l'enveloppe à partir du NIP
+// Fabrique la clé qui scelle l'enveloppe locale à partir du NIP
 async function cleDepuisNip(nip, sel) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(nip), 'PBKDF2', false, ['deriveKey'])
   return crypto.subtle.deriveKey(
@@ -26,30 +25,54 @@ async function cleDepuisNip(nip, sel) {
   )
 }
 
-async function ouvrirEnveloppe(nip, { sel, iv, enveloppe }) {
-  const cleNip = await cleDepuisNip(nip, deHex(sel))
-  return crypto.subtle.unwrapKey('raw', deHex(enveloppe), cleNip, { name: 'AES-GCM', iv: deHex(iv) },
-    { name: 'AES-GCM' }, false, ['encrypt', 'decrypt'])
+// Scelle la clé de données dans une enveloppe (avec une clé de scellage)
+export async function sceller(cleScellage) {
+  exigerCle()
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const enveloppe = await crypto.subtle.wrapKey('raw', cleDonnees, cleScellage, { name: 'AES-GCM', iv })
+  return { iv: enHex(iv), enveloppe: enHex(enveloppe) }
+}
+
+// Ouvre une enveloppe. Retourne la clé de données (ou lance une erreur si mauvaise clé).
+export function desceller(cleScellage, { iv, enveloppe }) {
+  return crypto.subtle.unwrapKey('raw', deHex(enveloppe), cleScellage, { name: 'AES-GCM', iv: deHex(iv) },
+    { name: 'AES-GCM' }, true, ['encrypt', 'decrypt'])
 }
 
 // Ouvre le coffre avec le NIP (et le crée la toute première fois)
 export async function ouvrirCoffre(nip) {
   const brut = localStorage.getItem(CLE_STOCKAGE)
   if (brut) {
-    cleDonnees = await ouvrirEnveloppe(nip, JSON.parse(brut))
+    const valeur = JSON.parse(brut)
+    cleDonnees = await desceller(await cleDepuisNip(nip, deHex(valeur.sel)), valeur)
     return
   }
-  // Première fois : on crée la clé de données et on la met dans l'enveloppe
-  const nouvelle = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt'])
-  const sel = crypto.getRandomValues(new Uint8Array(16))
-  const iv = crypto.getRandomValues(new Uint8Array(12))
-  const cleNip = await cleDepuisNip(nip, sel)
-  const enveloppe = await crypto.subtle.wrapKey('raw', nouvelle, cleNip, { name: 'AES-GCM', iv })
-  const valeur = { sel: enHex(sel), iv: enHex(iv), enveloppe: enHex(enveloppe) }
-  localStorage.setItem(CLE_STOCKAGE, JSON.stringify(valeur))
-  // On rouvre l'enveloppe pour garder en mémoire une version « non exportable » de la clé
-  cleDonnees = await ouvrirEnveloppe(nip, valeur)
+  // Première fois : on crée la clé de données
+  cleDonnees = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt'])
+  await scellerAvecNip(nip)
 }
+
+// (Re)crée l'enveloppe locale avec un NIP, pour la clé actuellement en mémoire.
+// Sert : à la création, sur un nouvel appareil (PC) et quand on change un NIP oublié.
+export async function scellerAvecNip(nip) {
+  const sel = crypto.getRandomValues(new Uint8Array(16))
+  const { iv, enveloppe } = await sceller(await cleDepuisNip(nip, sel))
+  localStorage.setItem(CLE_STOCKAGE, JSON.stringify({ sel: enHex(sel), iv, enveloppe }))
+}
+
+// Remplace la clé en mémoire (ex. clé récupérée en ligne avec la phrase secrète)
+export function adopterCle(cle) {
+  cleDonnees = cle
+}
+
+// Est-ce que cette clé est la même que celle en mémoire?
+export async function memeCle(autre) {
+  exigerCle()
+  const [a, b] = await Promise.all([crypto.subtle.exportKey('raw', cleDonnees), crypto.subtle.exportKey('raw', autre)])
+  return enHex(a) === enHex(b)
+}
+
+export const coffreLocalExiste =() => localStorage.getItem(CLE_STOCKAGE) !== null
 
 export function fermerCoffre() {
   cleDonnees = null

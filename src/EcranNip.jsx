@@ -5,7 +5,8 @@ import { NIP_LONGUEUR_MIN, NIP_LONGUEUR_MAX } from './parametres.js'
 
 // mode = 'creer' ou 'deverrouiller'
 // surSucces = fonction appelée quand c'est réussi
-export default function EcranNip({ mode, surSucces }) {
+// surRecuperer = ouvrir l'écran « phrase secrète » (nouvel appareil ou NIP oublié)
+export default function EcranNip({ mode, surSucces, surRecuperer }) {
   const [saisie, setSaisie] = useState('')
   const [premierNip, setPremierNip] = useState(null) // en mode 'creer' : le NIP tapé la 1re fois
   const [message, setMessage] = useState('')
@@ -94,6 +95,12 @@ export default function EcranNip({ mode, surSucces }) {
           )
         })}
       </div>
+
+      {surRecuperer && (
+        <button className="lien centre lien-bas" onClick={surRecuperer}>
+          {mode === 'creer' ? 'Déjà utilisée sur un autre appareil? Retrouver mes données' : 'NIP oublié?'}
+        </button>
+      )}
     </main>
   )
 }

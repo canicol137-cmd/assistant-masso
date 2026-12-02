@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { listerDepenses } from './donnees/depenses.js'
 import { aujourdhui, enDollars } from './outils/argent.js'
+import { synchroniser, useEtatSynchro } from './synchro/synchroniser.js'
 
 // Choisit LE prochain petit pas. Ordre de priorité : reçu manquant → 1re dépense → rien d'urgent.
 function prochainPas(depenses) {
@@ -32,12 +33,23 @@ function prochainPas(depenses) {
   }
 }
 
+// Petite ligne d'état de la synchronisation
+function texteSynchro(e) {
+  if (e.statut === 'en-cours') return '🔄 Synchronisation…'
+  if (e.statut === 'ok') return `☁️ Synchronisé à ${e.derniere.toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' })}`
+  if (e.statut === 'hors-ligne') return '📴 Hors ligne : ce sera envoyé plus tard'
+  if (e.statut === 'erreur') return `⚠️ Synchronisation : ${e.message}`
+  return '☁️ Synchronisation activée'
+}
+
 export default function Accueil({ naviguer, surVerrouiller }) {
   const [depenses, setDepenses] = useState(null)
+  const synchro = useEtatSynchro()
 
+  // Recharge la liste au départ et quand la synchronisation a reçu des nouveautés
   useEffect(() => {
     listerDepenses().then(setDepenses)
-  }, [])
+  }, [synchro.recus])
 
   const pas = depenses ? prochainPas(depenses) : null
   const mois = aujourdhui().slice(0, 7)
@@ -73,6 +85,14 @@ export default function Accueil({ naviguer, surVerrouiller }) {
             {depenses?.length > 0 && <small> · {enDollars(totalMois)} ce mois-ci</small>}
           </button>
         </div>
+
+        {synchro.statut === 'inactive' ? (
+          <button className="gros-bouton secondaire bouton-synchro" onClick={() => naviguer({ nom: 'synchro' })}>
+            ☁️ Activer la synchronisation avec mon PC
+          </button>
+        ) : (
+          <button className="lien centre etat-synchro" onClick={() => synchroniser()}>{texteSynchro(synchro)}</button>
+        )}
       </main>
     </div>
   )
