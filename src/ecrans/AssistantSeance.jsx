@@ -11,6 +11,7 @@ import { aujourdhui } from '../outils/argent.js'
 import BlocAlertes from '../composants/BlocAlertes.jsx'
 import Echelle from '../composants/Echelle.jsx'
 import Puces from '../composants/Puces.jsx'
+import { HUILES_ESSENTIELLES, avertissementsHE } from '../donnees/huilesEssentielles.js'
 
 const NOMS_ETAPES = ['Avant', 'Dictée', 'Soins', 'Après', 'Valider']
 
@@ -24,6 +25,7 @@ const SEANCE_VIDE = {
   dictee: '',
   // L'AMS commence toujours par la routine du grand dos (activer le parasympathique)
   manoeuvres: { procubitus: ['Routine du grand dos'], decubitus: [] },
+  descriptions: { procubitus: {}, decubitus: {} }, // manœuvres utilisées, décrites par catégorie
   outils: [],
   huilesEssentielles: [],
   produits: [],
@@ -94,6 +96,25 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
   const manque = manquantsPourValider(s)
   const nomsOutils = s.outils.map((o) => o.nom)
 
+  // Champs « décris les manœuvres utilisées » pour chaque catégorie cochée (sauf la routine)
+  const descriptions = s.descriptions ?? { procubitus: {}, decubitus: {} }
+  function decrire(position) {
+    const cats = s.manoeuvres[position].filter((c) => c !== 'Routine du grand dos')
+    if (!cats.length) return null
+    return (
+      <div className="descriptions">
+        {cats.map((cat) => (
+          <label key={cat} className="champ">
+            {cat} : manœuvres utilisées
+            <input list={`desc-${cat}`} placeholder="Décris les manœuvres…" value={descriptions[position][cat] ?? ''}
+              onChange={(e) => maj({ descriptions: { ...descriptions, [position]: { ...descriptions[position], [cat]: e.target.value } } })} />
+            <datalist id={`desc-${cat}`}>{(reglages.descriptionsConnues?.[cat] || []).map((d) => <option key={d} value={d} />)}</datalist>
+          </label>
+        ))}
+      </div>
+    )
+  }
+
   function basculerOutils(noms) {
     maj({ outils: noms.map((n) => s.outils.find((o) => o.nom === n) ?? { nom: n, ou: '' }) })
   }
@@ -110,10 +131,22 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
       // On retient les huiles et produits pour les proposer la prochaine fois
       const nouveauxHE = s.huilesEssentielles.filter((h) => !reglages.huilesEssentiellesConnues.includes(h))
       const nouveauxProduits = s.produits.filter((p) => !reglages.produitsConnus.includes(p))
-      if (nouveauxHE.length || nouveauxProduits.length)
+      // … et les descriptions de manœuvres, pour te les suggérer (liste déroulante)
+      const descriptionsConnues = { ...(reglages.descriptionsConnues || {}) }
+      let nouvellesDesc = false
+      for (const position of ['procubitus', 'decubitus'])
+        for (const [cat, texte] of Object.entries(descriptions[position])) {
+          const t = texte.trim()
+          if (t && !(descriptionsConnues[cat] || []).includes(t)) {
+            descriptionsConnues[cat] = [...(descriptionsConnues[cat] || []), t]
+            nouvellesDesc = true
+          }
+        }
+      if (nouveauxHE.length || nouveauxProduits.length || nouvellesDesc)
         await enregistrerReglages({
           huilesEssentiellesConnues: [...reglages.huilesEssentiellesConnues, ...nouveauxHE],
           produitsConnus: [...reglages.produitsConnus, ...nouveauxProduits],
+          descriptionsConnues,
         })
       if (correction) await modifierSeance(id, contenu, raisonCorrection.trim())
       else await ajouterSeance(contenu)
@@ -199,9 +232,11 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
               <p className="sous-titre-carte">Procubitus (sur le ventre)</p>
               <Puces choix={[...MANOEUVRES, ...reglages.manoeuvresPerso]} choisis={s.manoeuvres.procubitus}
                 surChangement={(l) => majDans('manoeuvres', { procubitus: l })} surAjoutChoix={(v) => ajouterAListe('manoeuvresPerso', v)} />
+              {decrire('procubitus')}
               <p className="sous-titre-carte">Décubitus (sur le dos)</p>
               <Puces choix={[...MANOEUVRES, ...reglages.manoeuvresPerso]} choisis={s.manoeuvres.decubitus}
                 surChangement={(l) => majDans('manoeuvres', { decubitus: l })} surAjoutChoix={(v) => ajouterAListe('manoeuvresPerso', v)} />
+              {decrire('decubitus')}
             </section>
             <section className="carte">
               <h2>Outils</h2>
@@ -214,8 +249,9 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
               {nomsOutils.includes('Huile essentielle') && (
                 <>
                   <p className="sous-titre-carte">Quelles huiles essentielles?</p>
-                  <Puces choix={reglages.huilesEssentiellesConnues.length ? reglages.huilesEssentiellesConnues : ['Marjolaine']} choisis={s.huilesEssentielles}
+                  <Puces choix={[...new Set([...HUILES_ESSENTIELLES.map((h) => h.nom), ...reglages.huilesEssentiellesConnues])]} choisis={s.huilesEssentielles}
                     surChangement={(l) => maj({ huilesEssentielles: l })} texteAjout="+ Autre HE" />
+                  {avertissementsHE(s.huilesEssentielles).map((t) => <p key={t} className="alerte jaune">⚠️ {t}</p>)}
                 </>
               )}
             </section>

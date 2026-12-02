@@ -4,7 +4,7 @@
 // IMPORTANT : quand un client signe, on garde le TEXTE EXACT signé dans son dossier.
 // Si tu changes un texte, change aussi VERSION : les anciens consentements restent intacts.
 
-export const VERSION = '2026-12-02'
+export const VERSION = '2026-12-02-v2' // v2 : le questionnaire de santé est aussi déposé dans Medexa
 
 export function texteLoi25(r) {
   const contact = [r.courrielPro, r.telephonePro].filter(Boolean).join(', ')
@@ -20,7 +20,7 @@ Conservation et sécurité. Votre dossier est conservé de façon confidentielle
 
 Outils utilisés par votre massothérapeute. Pour rédiger ses notes, votre massothérapeute peut utiliser un logiciel de dictée vocale (Wispr Flow), après la séance, jamais pendant; et un outil d'intelligence artificielle (Claude, d'Anthropic) pour mettre ses notes en forme. Votre nom et vos coordonnées ne lui sont jamais transmis : seulement un code et le contenu clinique de la note. Ces fournisseurs peuvent traiter les renseignements à l'extérieur du Québec.
 
-Résumé à la clinique. Un résumé abrégé de chaque séance (date, soins reçus, recommandations) est déposé dans votre dossier au logiciel de la clinique (Medexa).
+Documents déposés à la clinique. Votre questionnaire de santé et un résumé de chaque séance (date, soins reçus, recommandations) sont déposés dans votre dossier au logiciel de la clinique (Medexa).
 
 Vos droits. Vous pouvez en tout temps demander d'accéder à vos renseignements ou de les faire corriger, recevoir une copie de votre dossier gratuitement, et restreindre, refuser ou retirer votre consentement. Cela pourrait, dans certains cas, empêcher votre massothérapeute de vous offrir le soin; il vous expliquera alors les conséquences. Adressez-vous à votre massothérapeute lors de votre prochain rendez-vous, ou au responsable de la protection des renseignements personnels : ${r.nomTherapeute}, ${contact}.
 

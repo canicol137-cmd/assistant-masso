@@ -24,6 +24,7 @@ export const REGLAGES_PAR_DEFAUT = {
   conseilsPerso: [],
   produitsConnus: [], // huiles et produits déjà utilisés (pour aller plus vite)
   huilesEssentiellesConnues: [],
+  descriptionsConnues: {}, // { Effleurage: ['en éventail, superficiel', …], … }
 }
 
 export const coordonneesCompletes = (r) =>

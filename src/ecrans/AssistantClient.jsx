@@ -261,6 +261,10 @@ export default function AssistantClient({ id, initial, surTermine, surQuitter })
               </div>
             </div>
             <label className="case">
+              <input type="checkbox" checked={c.surchargePonderale === true} onChange={(e) => maj({ surchargePonderale: e.target.checked })} />
+              Installation : surcharge pondérale (précautions en procubitus)
+            </label>
+            <label className="case">
               <input type="checkbox" checked={c.inapte === true} onChange={(e) => maj({ inapte: e.target.checked })} />
               Le client est inapte à consentir (un représentant légal consent pour lui)
             </label>

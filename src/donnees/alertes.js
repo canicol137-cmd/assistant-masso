@@ -85,6 +85,14 @@ export function calculerAlertes(client) {
   if (detail(s, 'allergies', 'he')) ajouter('precaution', "Allergie aux huiles essentielles : pas d'HE.")
   if (oui(s, 'allergies')) ajouter('precaution', `Allergies${precision(s, 'allergies')} : vérifier chaque huile et produit utilisé.`)
 
+  // --- Installation en procubitus : coussin sous l'abdomen ---
+  // Livre de cours AMS « Volet Détente », chapitre 4 (Installations) : le coussin carré ou
+  // demi-lune sous le bassin réduit la lordose lombaire; MAIS pour un client avec problèmes
+  // cardiaques, respiratoires ou surcharge pondérale : pas de support lombaire.
+  if (oui(s, 'cardiaque') || oui(s, 'respiratoire') || client.surchargePonderale)
+    ajouter('precaution', "Procubitus : PAS de coussin sous l'abdomen (risque de compression artérielle abdominale). Client le plus haut possible sur la table, augmenter le plan incliné, éviter de le garder longtemps sur le ventre.")
+  else ajouter('info', "Procubitus : coussin carré (ou demi-lune) sous l'abdomen approprié — réduit la lordose lombaire.")
+
   // --- Âge (3.3) ---
   const ans = age(client.dateNaissance)
   if (ans !== null && ans <= 13) ajouter('obligatoire',`Client de ${ans} ans : un parent doit être présent dans la cabine.`)

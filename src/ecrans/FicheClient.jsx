@@ -5,6 +5,7 @@ import { calculerAlertes } from '../donnees/alertes.js'
 import { QUESTIONS_SANTE, age } from '../donnees/questionnaire.js'
 import BlocAlertes from '../composants/BlocAlertes.jsx'
 import { seancesDuClient } from '../donnees/seances.js'
+import { lireReglages } from '../donnees/reglages.js'
 
 const ouiNon = (v) => (v === true ? 'Oui' : v === false ? 'Non' : '—')
 const dateFr = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : '—')
@@ -91,6 +92,10 @@ export default function FicheClient({ id, surMettreAJour, surSigner, surNouvelle
           )}
           <p className="info">Questionnaire signé le {dateFr(c.questionnaireSigneLe)}</p>
           {c.signatureQuestionnaire && <img className="image-signature" src={c.signatureQuestionnaire} alt="Signature du client" />}
+          <button className="gros-bouton secondaire" onClick={async () => {
+            const [{ pdfQuestionnaire }, reglages] = await Promise.all([import('../outils/pdf.js'), lireReglages()])
+            pdfQuestionnaire(c, reglages)
+          }}>📄 Questionnaire en PDF (Medexa)</button>
         </section>
 
         <section className="carte">

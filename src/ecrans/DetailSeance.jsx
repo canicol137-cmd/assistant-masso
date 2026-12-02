@@ -1,6 +1,8 @@
 // Une note de séance : tout le contenu, la dictée brute intacte, corriger, historique.
 import { useEffect, useState } from 'react'
-import { historiqueSeance } from '../donnees/seances.js'
+import { decrites, historiqueSeance } from '../donnees/seances.js'
+import { historiqueClient } from '../donnees/clients.js'
+import { lireReglages } from '../donnees/reglages.js'
 
 const dateFr = (iso) => new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' })
 const liste = (l) => (l?.length ? l.join(', ') : '—')
@@ -8,6 +10,7 @@ const liste = (l) => (l?.length ? l.join(', ') : '—')
 export default function DetailSeance({ id, surCorriger, surRetour }) {
   const [versions, setVersions] = useState(null)
   const [voirDictee, setVoirDictee] = useState(false)
+  const [pdfEnCours, setPdfEnCours] = useState(false)
 
   useEffect(() => {
     historiqueSeance(id).then(setVersions)
@@ -16,6 +19,17 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
   if (!versions) return <p className="info centre">Chargement…</p>
   const s = versions.at(-1).contenu
   const validee = s.statut === 'validee'
+
+  async function telechargerPdf() {
+    setPdfEnCours(true)
+    const [{ pdfSeance }, client, reglages] = await Promise.all([
+      import('../outils/pdf.js'),
+      historiqueClient(s.clientId).then((v) => v.at(-1).contenu),
+      lireReglages(),
+    ])
+    await pdfSeance(client, s, reglages)
+    setPdfEnCours(false)
+  }
 
   return (
     <div className="page">
@@ -51,8 +65,8 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
         <section className="carte">
           <p className="etiquette">— Soins —</p>
           <dl className="resume">
-            <dt>Procubitus</dt><dd>{liste(s.manoeuvres.procubitus)}</dd>
-            <dt>Décubitus</dt><dd>{liste(s.manoeuvres.decubitus)}</dd>
+            <dt>Procubitus</dt><dd>{decrites(s, 'procubitus')}</dd>
+            <dt>Décubitus</dt><dd>{decrites(s, 'decubitus')}</dd>
             <dt>Outils</dt><dd>{s.outils.length ? s.outils.map((o) => o.nom + (o.ou ? ` (${o.ou})` : '')).join(', ') : '—'}</dd>
             {s.huilesEssentielles.length > 0 && <><dt>HE</dt><dd>{liste(s.huilesEssentielles)}</dd></>}
             <dt>Produits</dt><dd>{liste(s.produits)}</dd>
@@ -79,6 +93,8 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
           </section>
         )}
 
+        <button className="gros-bouton principal" disabled={pdfEnCours} onClick={telechargerPdf}>{pdfEnCours ? 'Préparation…' : '📄 PDF pour Medexa'}</button>
+        {!validee && <p className="info centre">Le PDF d'un brouillon porte la mention « BROUILLON ».</p>}
         <button className="gros-bouton secondaire" onClick={() => surCorriger(s)}>{validee ? '✏️ Corriger (garde l\'historique)' : '✏️ Continuer / valider'}</button>
 
         {versions.length > 1 && (
