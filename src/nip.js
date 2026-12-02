@@ -32,8 +32,19 @@ export function nipExiste() {
 // Enregistre un nouveau NIP (seulement son empreinte).
 export async function creerNip(nip) {
   const sel = crypto.getRandomValues(new Uint8Array(16))
-  const valeur = { sel: enHex(sel), empreinte: await empreinte(nip, sel) }
+  const valeur = { sel: enHex(sel), empreinte: await empreinte(nip, sel), longueur: nip.length }
   localStorage.setItem(CLE_STOCKAGE, JSON.stringify(valeur))
+}
+
+// Nombre de chiffres du NIP (sert à valider tout seul, sans toucher OK). null si inconnu.
+export function longueurNip() {
+  return JSON.parse(localStorage.getItem(CLE_STOCKAGE) || '{}').longueur ?? null
+}
+
+// Pour les NIP créés avant cette fonction : on note la longueur après un bon NIP
+export function noterLongueurNip(longueur) {
+  const brut = localStorage.getItem(CLE_STOCKAGE)
+  if (brut) localStorage.setItem(CLE_STOCKAGE, JSON.stringify({ ...JSON.parse(brut), longueur }))
 }
 
 // Vérifie si le NIP tapé est le bon. Retourne vrai ou faux.

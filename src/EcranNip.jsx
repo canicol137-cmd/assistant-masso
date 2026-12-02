@@ -1,6 +1,6 @@
 // Écran du NIP : sert à CRÉER le NIP la première fois, puis à DÉVERROUILLER l'app.
-import { useEffect, useState } from 'react'
-import { creerNip, verifierNip } from './nip.js'
+import { useEffect, useRef, useState } from 'react'
+import { creerNip, longueurNip, noterLongueurNip, verifierNip } from './nip.js'
 import { NIP_LONGUEUR_MIN, NIP_LONGUEUR_MAX } from './parametres.js'
 
 // Une touche qui réagit DÈS que le doigt touche l'écran (« pointerdown »),
@@ -31,6 +31,8 @@ export default function EcranNip({ mode, surSucces, surRecuperer }) {
   const [message, setMessage] = useState('')
   const [occupe, setOccupe] = useState(false)
   const [echecs, setEchecs] = useState(0)
+  const [appuyee, setAppuyee] = useState(null) // touche qui « s'allume » brièvement au toucher
+  const minuterieAppui = useRef(null)
 
   // Titre selon l'étape
   let titre = 'Entre ton NIP'
@@ -58,7 +60,15 @@ export default function EcranNip({ mode, surSucces, surRecuperer }) {
     return () => window.removeEventListener('keydown', surTouche)
   })
 
+  // Validation automatique : dès que le bon nombre de chiffres est tapé, pas besoin de OK
+  const longueurAttendue = mode === 'creer' ? premierNip?.length ?? null : longueurNip()
+  useEffect(() => {
+    if (!occupe && longueurAttendue && saisie.length === longueurAttendue) valider()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saisie])
+
   async function valider() {
+    if (occupe) return
     if (saisie.length < NIP_LONGUEUR_MIN) {
       setMessage(`Au moins ${NIP_LONGUEUR_MIN} chiffres.`)
       return
@@ -80,6 +90,7 @@ export default function EcranNip({ mode, surSucces, surRecuperer }) {
       }
     } else {
       if (await verifierNip(saisie)) {
+        noterLongueurNip(saisie.length)
         await surSucces(saisie) // le NIP sert aussi à ouvrir le coffre chiffré
       } else {
         // Mauvais NIP : on attend un peu plus longtemps à chaque erreur
@@ -103,24 +114,32 @@ export default function EcranNip({ mode, surSucces, surRecuperer }) {
 
       {/* Petits points qui montrent combien de chiffres sont tapés */}
       <div className="points" aria-label={`${saisie.length} chiffres tapés`}>
-        {Array.from({ length: NIP_LONGUEUR_MAX }).map((_, i) => (
+        {Array.from({ length: longueurAttendue || NIP_LONGUEUR_MAX }).map((_, i) => (
           <span key={i} className={i < saisie.length ? 'point plein' : 'point'} />
         ))}
       </div>
 
-      <p className="message" role="alert">{message}</p>
+      <p className="message" role="alert">{occupe && !message ? 'Ouverture…' : message}</p>
 
+      {/* Chaque touche occupe toute sa case (aucun espace « mort » entre les touches) :
+          un toucher un peu à côté du rond compte quand même. */}
       <div className="clavier">
         {touches.map((t) => {
           const action = t === 'effacer' ? effacer : t === 'ok' ? valider : () => ajouterChiffre(t)
           return (
             <button
               key={t}
-              className={'touche' + (t === 'effacer' ? ' secondaire' : t === 'ok' ? ' principale' : '')}
+              className={'touche' + (t === 'effacer' ? ' secondaire' : t === 'ok' ? ' principale' : '') + (appuyee === t ? ' appuyee' : '')}
               disabled={occupe}
-              {...toucheRapide(action)}
+              aria-label={t === 'effacer' ? 'Effacer' : t === 'ok' ? 'OK' : t}
+              {...toucheRapide(() => {
+                setAppuyee(t)
+                clearTimeout(minuterieAppui.current)
+                minuterieAppui.current = setTimeout(() => setAppuyee(null), 140)
+                action()
+              })}
             >
-              {t === 'effacer' ? '⌫' : t === 'ok' ? 'OK' : t}
+              <span className="rond">{t === 'effacer' ? '⌫' : t === 'ok' ? 'OK' : t}</span>
             </button>
           )
         })}

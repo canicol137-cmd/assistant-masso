@@ -36,18 +36,32 @@ button { font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap
 
 .message { min-height: 1.5em; color: var(--rouge); margin: 8px 0 14px; font-size: 0.95rem; }
 
-.clavier { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+/* Clavier : plus étroit que l'écran (loin des bords, où Android capte le geste « retour »),
+   et SANS espace entre les touches : chaque bouton remplit toute sa case. */
+.clavier { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; max-width: 300px; margin: 0 auto; }
 .touche {
-  height: 66px;
+  height: 80px;
+  padding: 6px;              /* zone touchable plus grande que le rond visible */
+  border: none;
+  background: transparent;
+  color: var(--marine);
+}
+.touche .rond {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
   font-size: 1.5rem;
   border: 1.5px solid var(--marine-pale);
   border-radius: 999px;      /* touches rondes, comme les lettres du logo */
   background: white;
-  color: var(--marine);
+  transition: background 0.08s, transform 0.08s;
+  pointer-events: none;
 }
-.touche:active { background: var(--marine-pale); }
-.touche.secondaire { border-color: transparent; background: transparent; }
-.touche.principale { background: var(--marine); border-color: var(--marine); color: white; font-size: 1.2rem; font-weight: 700; }
+.touche.appuyee .rond { background: var(--marine-pale); transform: scale(0.94); }
+.touche.secondaire .rond { border-color: transparent; background: transparent; }
+.touche.principale .rond { background: var(--marine); border-color: var(--marine); color: white; font-size: 1.2rem; font-weight: 700; }
+.touche.principale.appuyee .rond { background: var(--marine-doux); }
 .touche:disabled { opacity: 0.5; }
 
 /* ----- Accueil ----- */
