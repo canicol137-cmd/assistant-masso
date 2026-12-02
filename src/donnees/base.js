@@ -9,14 +9,23 @@
 import { openDB } from 'idb'
 import { chiffrer, chiffrerObjet, dechiffrer, dechiffrerObjet } from '../securite/coffre.js'
 
-const base = openDB('assistant-masso', 1, {
-  upgrade(db) {
-    const versions = db.createObjectStore('versions', { keyPath: ['idEcriture', 'version'] })
-    versions.createIndex('parEcriture', 'idEcriture')
-    versions.createIndex('parType', 'type')
-    db.createObjectStore('photos', { keyPath: 'id' })
+const base = openDB('assistant-masso', 2, {
+  upgrade(db, ancienneVersion) {
+    if (ancienneVersion < 1) {
+      const versions = db.createObjectStore('versions', { keyPath: ['idEcriture', 'version'] })
+      versions.createIndex('parEcriture', 'idEcriture')
+      versions.createIndex('parType', 'type')
+      db.createObjectStore('photos', { keyPath: 'id' })
+    }
+    // Version 2 : la « session » (garder l'app ouverte un certain temps sans NIP)
+    if (ancienneVersion < 2) db.createObjectStore('session')
   },
 })
+
+// --- Session (voir securite/session.js) ---
+export const lireSession = async () => (await base).get('session', 'actuelle')
+export const ecrireSession = async (valeur) => (await base).put('session', valeur, 'actuelle')
+export const effacerSession = async () => (await base).delete('session', 'actuelle')
 
 // Ajoute une nouvelle version d'une écriture (dépense, revenu, etc.)
 export async function ajouterVersion(type, idEcriture, contenu) {

@@ -16,7 +16,8 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; }
-button { font: inherit; cursor: pointer; }
+/* touch-action: réaction immédiate au toucher (pas d'attente de « double-tape pour zoomer ») */
+button { font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
 /* ----- Écran NIP ----- */
 .ecran-nip {
@@ -256,3 +257,7 @@ button { font: inherit; cursor: pointer; }
 .lien-bas { margin-top: 24px; }
 .carte.gauche { text-align: left; margin-bottom: 4px; }
 .page .carte-pas .gros-bouton { margin-top: 20px; }
+
+/* ----- Réglages ----- */
+.boutons-entete { display: flex; gap: 10px; }
+.liste-choix { display: grid; gap: 10px; }

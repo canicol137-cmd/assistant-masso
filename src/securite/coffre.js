@@ -60,6 +60,9 @@ export async function scellerAvecNip(nip) {
   localStorage.setItem(CLE_STOCKAGE, JSON.stringify({ sel: enHex(sel), iv, enveloppe }))
 }
 
+// La clé actuellement en mémoire (null si verrouillé)
+export const cleActuelle = () => cleDonnees
+
 // Remplace la clé en mémoire (ex. clé récupérée en ligne avec la phrase secrète)
 export function adopterCle(cle) {
   cleDonnees = cle

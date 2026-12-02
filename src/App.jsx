@@ -10,7 +10,9 @@ import Recuperer from './ecrans/Recuperer.jsx'
 import { nipExiste } from './nip.js'
 import { fermerCoffre, ouvrirCoffre, scellerAvecNip } from './securite/coffre.js'
 import { synchroniser } from './synchro/synchroniser.js'
-import { MINUTES_AVANT_VERROUILLAGE } from './parametres.js'
+import Reglages from './ecrans/Reglages.jsx'
+import { delaiVerrouillageMinutes } from './parametres.js'
+import { demarrerSession, prolongerSession, reprendreSession, terminerSession } from './securite/session.js'
 
 const ACCUEIL = { nom: 'accueil' }
 
@@ -23,15 +25,28 @@ export default function App() {
   const [ecran, setEcran] = useState(ACCUEIL)
   const derniereActivite = useRef(Date.now())
   const pile = useRef([ACCUEIL]) // les écrans ouverts, du premier au dernier
+  const [verificationSession, setVerificationSession] = useState(true)
 
-  // Verrouillage automatique
+  // À l'ouverture : si la session n'est pas expirée, on entre sans NIP
+  useEffect(() => {
+    reprendreSession().then((ok) => {
+      if (ok) entrer({ nouvelleSession: false })
+      setVerificationSession(false)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Verrouillage automatique après le délai choisi dans ⚙️ Réglages
   useEffect(() => {
     if (!deverrouille) return
-    const noterActivite = () => (derniereActivite.current = Date.now())
+    const noterActivite = () => {
+      derniereActivite.current = Date.now()
+      prolongerSession()
+    }
     window.addEventListener('pointerdown', noterActivite)
     window.addEventListener('keydown', noterActivite)
     const verifier = () => {
-      if (Date.now() - derniereActivite.current > MINUTES_AVANT_VERROUILLAGE * 60 * 1000) verrouiller()
+      if (Date.now() - derniereActivite.current > delaiVerrouillageMinutes() * 60 * 1000) verrouiller()
     }
     const minuterie = setInterval(verifier, 10000)
     document.addEventListener('visibilitychange', verifier)
@@ -56,8 +71,9 @@ export default function App() {
   }, [])
 
   // Après le NIP (ou la phrase secrète) : on ouvre l'app et on synchronise
-  function entrer() {
+  function entrer({ nouvelleSession = true } = {}) {
     navigator.storage?.persist?.() // demande au téléphone de ne jamais effacer nos données
+    if (nouvelleSession) demarrerSession()
     derniereActivite.current = Date.now()
     setNipChoisi(true)
     setDejaOuvert(true)
@@ -78,6 +94,7 @@ export default function App() {
   }
 
   function verrouiller() {
+    terminerSession()
     fermerCoffre()
     setDeverrouille(false)
   }
@@ -111,7 +128,10 @@ export default function App() {
         surCorriger={(initial, etapeDepart) => naviguer({ nom: 'depense', id: ecran.id, initial, etapeDepart })} />
     )
   else if (ecran.nom === 'synchro') contenu = <ActiverSynchro surTermine={() => changerPile([ACCUEIL])} surQuitter={retour} />
+  else if (ecran.nom === 'reglages') contenu = <Reglages surRetour={retour} />
   else contenu = <Accueil naviguer={naviguer} surVerrouiller={verrouiller} />
+
+  if (verificationSession) return null // une fraction de seconde au démarrage
 
   let verrou = null
   if (!deverrouille) {

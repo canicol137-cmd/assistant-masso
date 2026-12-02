@@ -62,7 +62,10 @@ export default function Accueil({ naviguer, surVerrouiller }) {
       {/* Bandeau bleu marine avec le logo en blanc */}
       <header className="entete">
         <img className="logo-entete" src="logo-blanc.png" alt="C-A Nicol Massothérapie" />
-        <button className="bouton-verrou" onClick={surVerrouiller} aria-label="Verrouiller l'app">🔒</button>
+        <div className="boutons-entete">
+          <button className="bouton-verrou" onClick={() => naviguer({ nom: 'reglages' })} aria-label="Réglages">⚙️</button>
+          <button className="bouton-verrou" onClick={surVerrouiller} aria-label="Verrouiller l'app">🔒</button>
+        </div>
       </header>
 
       <main className="contenu">

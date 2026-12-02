@@ -1,5 +1,5 @@
 // Écran du NIP : sert à CRÉER le NIP la première fois, puis à DÉVERROUILLER l'app.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { creerNip, verifierNip } from './nip.js'
 import { NIP_LONGUEUR_MIN, NIP_LONGUEUR_MAX } from './parametres.js'
 
@@ -17,10 +17,27 @@ export default function EcranNip({ mode, surSucces, surRecuperer }) {
   let titre = 'Entre ton NIP'
   if (mode === 'creer') titre = premierNip === null ? 'Choisis ton NIP (4 à 6 chiffres)' : 'Retape ton NIP pour confirmer'
 
+  // On part toujours de la valeur la plus récente (s => ...) : deux touches rapides
+  // ne s'écrasent plus l'une l'autre (c'était la cause des chiffres « perdus » sur mobile).
   function ajouterChiffre(c) {
     setMessage('')
-    if (saisie.length < NIP_LONGUEUR_MAX) setSaisie(saisie + c)
+    setSaisie((s) => (s.length < NIP_LONGUEUR_MAX ? s + c : s))
   }
+  const effacer = () => setSaisie((s) => s.slice(0, -1))
+
+  // Clavier de l'ordinateur : chiffres (aussi ceux du pavé numérique), Retour arrière, Entrée
+  useEffect(() => {
+    function surTouche(e) {
+      if (occupe || e.ctrlKey || e.altKey || e.metaKey) return
+      if (/^[0-9]$/.test(e.key)) ajouterChiffre(e.key)
+      else if (e.key === 'Backspace') effacer()
+      else if (e.key === 'Enter') valider()
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', surTouche)
+    return () => window.removeEventListener('keydown', surTouche)
+  })
 
   async function valider() {
     if (saisie.length < NIP_LONGUEUR_MIN) {
@@ -78,7 +95,7 @@ export default function EcranNip({ mode, surSucces, surRecuperer }) {
         {touches.map((t) => {
           if (t === 'effacer')
             return (
-              <button key={t} className="touche secondaire" disabled={occupe} onClick={() => setSaisie(saisie.slice(0, -1))}>
+              <button key={t} className="touche secondaire" disabled={occupe} onClick={effacer}>
                 ⌫
               </button>
             )
