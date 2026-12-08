@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { historiqueClient, mettreAJourClient } from '../donnees/clients.js'
 import { seancesDuClient } from '../donnees/seances.js'
 import { demanderIA, donneesSeance, portraitClient } from '../synchro/ia.js'
+import { formaterCout } from '../donnees/usageIA.js'
 
 function Liste({ titre, items }) {
   if (!items?.length) return null
@@ -39,7 +40,7 @@ export default function PlanSoin({ id, surRetour }) {
         historique: seances.map((s) => donneesSeance(client, s)).map(({ dicteeDuMassotherapeute, ...reste }) => reste), // sans les dictées
       })
       setPlan({ ...resultat, proposeLe: new Date().toISOString(), enregistre: false })
-      setMessage(`Proposé · coût : ${coutCents < 0.01 ? 'moins de 0,01' : coutCents.toFixed(2).replace('.', ',')} ¢`)
+      setMessage(`✅ Plan proposé · 💲 coût de cette demande : ${formaterCout(coutCents)} (US)`)
       setEtat('')
     } catch (e) {
       setMessage(e.message)
@@ -68,7 +69,7 @@ export default function PlanSoin({ id, surRetour }) {
           <button className="gros-bouton principal" disabled={etat === 'en-cours'} onClick={proposer}>
             {etat === 'en-cours' ? 'Réflexion…' : plan ? '✨ Proposer un nouveau plan' : '✨ Proposer un plan de soin'}
           </button>
-          {message && <p className={'info ' + (etat === 'erreur' ? 'alerte' : 'succes')}>{message}</p>}
+          {message && <p className={etat === 'erreur' ? 'message' : 'cout-ia'}>{message}</p>}
         </section>
 
         {plan && (

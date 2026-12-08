@@ -3,20 +3,23 @@
 // et les alertes de la fiche restent prioritaires; l'IA peut se tromper.
 import { useState } from 'react'
 import { demanderIA } from '../synchro/ia.js'
+import { formaterCout } from '../donnees/usageIA.js'
 
 export default function MeRenseigner({ surRetour }) {
   const [question, setQuestion] = useState('')
   const [reponse, setReponse] = useState(null)
   const [etat, setEtat] = useState('')
   const [message, setMessage] = useState('')
+  const [cout, setCout] = useState(null)
 
   async function chercher() {
     if (question.trim().length < 3) return
     setEtat('en-cours')
     setMessage('')
     try {
-      const { resultat } = await demanderIA('renseigner', { sujet: question.trim() })
+      const { resultat, coutCents } = await demanderIA('renseigner', { sujet: question.trim() })
       setReponse(resultat)
+      setCout(coutCents)
       setEtat('')
     } catch (e) {
       setMessage(e.message)
@@ -45,6 +48,7 @@ export default function MeRenseigner({ surRetour }) {
 
         {reponse && (
           <section className="carte carte-ia">
+            {cout !== null && <p className="cout-ia">💲 Coût de cette recherche : {formaterCout(cout)} (US)</p>}
             <p>{reponse.enBref}</p>
             {reponse.contreIndications?.length > 0 && <><p className="sous-titre-carte">Contre-indications</p><ul className="liste-simple">{reponse.contreIndications.map((t) => <li key={t}>{t}</li>)}</ul></>}
             {reponse.precautions?.length > 0 && <><p className="sous-titre-carte">Précautions pour le soin</p><ul className="liste-simple">{reponse.precautions.map((t) => <li key={t}>{t}</li>)}</ul></>}

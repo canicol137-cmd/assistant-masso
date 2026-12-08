@@ -15,6 +15,7 @@ import { HUILES_ESSENTIELLES, avertissementsHE } from '../donnees/huilesEssentie
 import { CATALOGUE, COTES, REGIONS, descriptionSoin, structureSoin } from '../donnees/manoeuvres.js'
 import TableauSoin from '../composants/TableauSoin.jsx'
 import { demanderIA, donneesSeance, portraitClient } from '../synchro/ia.js'
+import { formaterCout } from '../donnees/usageIA.js'
 import EditeurZone from '../composants/EditeurZone.jsx'
 import { nouvelleZone, outilsDesZones, zonesInitiales } from '../donnees/zonesSoin.js'
 
@@ -182,7 +183,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
       maj({ noteIA: { structuree: resultat.noteStructuree, abregee: resultat.noteAbregee, modele, coutCents, genereLe: new Date().toISOString() } })
       setIa({
         etat: 'ok',
-        message: `Rédigé en quelques secondes · coût : ${coutCents < 0.01 ? 'moins de 0,01' : coutCents.toFixed(2).replace('.', ',')} ¢`,
+        message: `✅ Note rédigée · 💲 coût de cette demande : ${formaterCout(coutCents)} (US)`,
         question: resultat.question,
         reference: resultat.reference,
         rappel: resultat.aSeRappeler && resultat.aSeRappeler !== s.aSeRappeler ? resultat.aSeRappeler : '',
@@ -421,7 +422,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
             <button className="gros-bouton principal" disabled={ia.etat === 'en-cours'} onClick={rediger}>
               {ia.etat === 'en-cours' ? 'Rédaction…' : s.noteIA ? '✨ Rédiger à nouveau' : "✨ Rédiger avec l'IA"}
             </button>
-            {ia.message && <p className={'info ' + (ia.etat === 'erreur' ? 'alerte' : 'succes')}>{ia.message}</p>}
+            {ia.message && <p className={ia.etat === 'erreur' ? 'message' : 'cout-ia'}>{ia.message}</p>}
             {ia.question && <p className="alerte jaune">❓ {ia.question}</p>}
             {ia.reference && <p className="alerte orange">↪️ Référence suggérée : {ia.reference}</p>}
             {ia.rappel && (

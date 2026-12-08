@@ -5,6 +5,7 @@ import { demarrerSession } from '../securite/session.js'
 import { enregistrerReglages, lireReglages } from '../donnees/reglages.js'
 import { enCents, versChamp } from '../outils/argent.js'
 import { courrielSynchro } from '../synchro/compte.js'
+import { formaterCout, resumeMois } from '../donnees/usageIA.js'
 
 export default function Reglages({ surRetour, surChangerPhrase }) {
   const [delai, setDelai] = useState(delaiVerrouillageMinutes())
@@ -14,8 +15,10 @@ export default function Reglages({ surRetour, surChangerPhrase }) {
   const [message, setMessage] = useState('')
   const [coord, setCoord] = useState(null) // coordonnées professionnelles
   const [messageCoord, setMessageCoord] = useState('')
+  const [ia, setIa] = useState(null) // coût de l'IA ce mois-ci
 
   useEffect(() => {
+    resumeMois().then(setIa)
     lireReglages().then((r) => {
       setTarif(versChamp(r.tarifCents))
       setPctFrais(String(r.pctFraisClinique))
@@ -89,6 +92,18 @@ export default function Reglages({ surRetour, surChangerPhrase }) {
           <p className="info">Ce % est une estimation prudente, à valider avec un comptable (il dépend aussi de ton revenu d'entraîneur).</p>
           <button className="gros-bouton principal" onClick={enregistrerFinances}>Enregistrer</button>
           {message && <p className="info">{message}</p>}
+        </section>
+
+        <section className="carte">
+          <h2>✨ Intelligence artificielle</h2>
+          {ia && (
+            <div className="tuiles">
+              <div className="tuile"><span className="valeur">{ia.demandes}</span><span className="libelle">demandes ce mois-ci</span></div>
+              <div className="tuile"><span className="valeur">{formaterCout(ia.coutCents)}</span><span className="libelle">coût ce mois-ci ($ US)</span></div>
+              <div className="tuile"><span className="valeur">{ia.demandes ? formaterCout(ia.coutCents / ia.demandes) : '—'}</span><span className="libelle">par demande</span></div>
+            </div>
+          )}
+          <p className="info">Modèle : Claude Haiku 5.5 (le plus économique). Ta facture officielle est dans console.anthropic.com → Billing.</p>
         </section>
 
         <section className="carte">

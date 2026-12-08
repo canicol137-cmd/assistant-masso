@@ -5,6 +5,7 @@ import { supabase } from './client.js'
 import { calculerAlertes } from '../donnees/alertes.js'
 import { age } from '../donnees/questionnaire.js'
 import { structureSoin } from '../donnees/manoeuvres.js'
+import { noterUsage } from '../donnees/usageIA.js'
 
 // Prix du modèle (Claude Haiku 5.5, $ US par million de jetons) — pour t'afficher le coût réel
 const PRIX = { entree: 0.1, sortie: 0.5 }
@@ -78,5 +79,7 @@ export async function demanderIA(tache, donnees) {
       message = "L'intermédiaire IA n'est pas encore installé dans Supabase (voir les instructions)."
     throw new Error(message)
   }
-  return { ...data, coutCents: coutEnCents(data.usage) }
+  const coutCents = coutEnCents(data.usage)
+  noterUsage({ tache, coutCents, usage: data.usage, modele: data.modele }).catch(() => {}) // suivi du coût (jamais bloquant)
+  return { ...data, coutCents }
 }
