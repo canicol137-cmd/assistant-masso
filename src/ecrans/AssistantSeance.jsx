@@ -12,6 +12,7 @@ import BlocAlertes from '../composants/BlocAlertes.jsx'
 import Echelle from '../composants/Echelle.jsx'
 import Puces from '../composants/Puces.jsx'
 import { HUILES_ESSENTIELLES, avertissementsHE } from '../donnees/huilesEssentielles.js'
+import { CATALOGUE, COTES, REGIONS, descriptionSoin } from '../donnees/manoeuvres.js'
 
 const NOMS_ETAPES = ['Avant', 'Dictée', 'Soins', 'Après', 'Valider']
 
@@ -25,7 +26,7 @@ const SEANCE_VIDE = {
   dictee: '',
   // L'AMS commence toujours par la routine du grand dos (activer le parasympathique)
   manoeuvres: { procubitus: ['Routine du grand dos'], decubitus: [] },
-  descriptions: { procubitus: {}, decubitus: {} }, // manœuvres utilisées, décrites par catégorie
+  detail: { procubitus: {}, decubitus: {} }, // par catégorie : manœuvres, régions, côté (cases à cocher)
   outils: [],
   huilesEssentielles: [],
   produits: [],
@@ -58,6 +59,17 @@ function Choix({ libelle, options, valeur, surChangement, format = (o) => o }) {
         {options.map((o) => <button key={o} className={valeur === o ? 'choisi' : ''} onClick={() => surChangement(o)}>{format(o)}</button>)}
       </div>
     </div>
+  )
+}
+
+// La description du soin, rédigée automatiquement à partir de tes cases cochées
+function ApercuDescription({ s }) {
+  const texte = descriptionSoin(s)
+  return (
+    <section className="carte apercu-description">
+      <p className="etiquette">— Description du soin (s'écrit toute seule) —</p>
+      {texte ? texte.split('\n').map((l, i) => <p key={i}>{l}</p>) : <p className="info">Coche des manœuvres et des régions : la description apparaîtra ici.</p>}
+    </section>
   )
 }
 
@@ -96,23 +108,44 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
   const manque = manquantsPourValider(s)
   const nomsOutils = s.outils.map((o) => o.nom)
 
-  // Champs « décris les manœuvres utilisées » pour chaque catégorie cochée (sauf la routine)
+  // Anciennes notes : description écrite à la main (avant le détail par cases à cocher)
   const descriptions = s.descriptions ?? { procubitus: {}, decubitus: {} }
+  const detail = s.detail ?? { procubitus: {}, decubitus: {} }
+  const majDetail = (position, cat, champs) =>
+    maj({ detail: { ...detail, [position]: { ...detail[position], [cat]: { manoeuvres: [], regions: [], cote: 'bilatéral', ...detail[position][cat], ...champs } } } })
+  // Ajoute un choix personnel à une liste rangée par clé (ex. tes nouvelles manœuvres d'effleurage)
+  const ajouterAListeParCle = (cleReglage, sousCle, valeur) => {
+    const tout = { ...(reglages[cleReglage] || {}) }
+    tout[sousCle] = [...(tout[sousCle] || []), valeur]
+    setReglages({ ...reglages, [cleReglage]: tout })
+    enregistrerReglages({ [cleReglage]: tout })
+  }
+
+  // Pour chaque catégorie cochée : les manœuvres, les régions et le côté (gros boutons)
   function decrire(position) {
     const cats = s.manoeuvres[position].filter((c) => c !== 'Routine du grand dos')
     if (!cats.length) return null
-    return (
-      <div className="descriptions">
-        {cats.map((cat) => (
-          <label key={cat} className="champ">
-            {cat} : manœuvres utilisées
-            <input list={`desc-${cat}`} placeholder="Décris les manœuvres…" value={descriptions[position][cat] ?? ''}
-              onChange={(e) => maj({ descriptions: { ...descriptions, [position]: { ...descriptions[position], [cat]: e.target.value } } })} />
-            <datalist id={`desc-${cat}`}>{(reglages.descriptionsConnues?.[cat] || []).map((d) => <option key={d} value={d} />)}</datalist>
-          </label>
-        ))}
-      </div>
-    )
+    return cats.map((cat) => {
+      const d = detail[position][cat] ?? { manoeuvres: [], regions: [], cote: 'bilatéral' }
+      return (
+        <div key={cat} className="bloc-categorie">
+          <p className="titre-categorie">{cat}</p>
+          {descriptions[position][cat] && <p className="info">Ancienne description : {descriptions[position][cat]}</p>}
+          <Puces choix={[...(CATALOGUE[cat] || []), ...(reglages.manoeuvresDetailPerso?.[cat] || [])]} choisis={d.manoeuvres}
+            surChangement={(l) => majDetail(position, cat, { manoeuvres: l })}
+            surAjoutChoix={(v) => ajouterAListeParCle('manoeuvresDetailPerso', cat, v)} texteAjout="+ Autre manœuvre" />
+          <p className="sous-titre-carte">Où?</p>
+          <Puces choix={[...REGIONS[position], ...(reglages.regionsPerso?.[position] || [])]} choisis={d.regions}
+            surChangement={(l) => majDetail(position, cat, { regions: l })}
+            surAjoutChoix={(v) => ajouterAListeParCle('regionsPerso', position, v)} texteAjout="+ Autre région" />
+          <div className="puces">
+            {COTES.map((c) => (
+              <button key={c} className={'puce petite' + (d.cote === c ? ' choisie' : '')} onClick={() => majDetail(position, cat, { cote: c })}>{c}</button>
+            ))}
+          </div>
+        </div>
+      )
+    })
   }
 
   function basculerOutils(noms) {
@@ -127,6 +160,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
       // eslint-disable-next-line no-unused-vars
       const { id: _id, version, enregistreLe, ...contenu } = s
       contenu.statut = valider ? 'validee' : 'brouillon'
+      contenu.descriptionSoin = descriptionSoin(s) // la description rédigée automatiquement
       if (valider && !contenu.valideeLe) contenu.valideeLe = new Date().toISOString()
       // On retient les huiles et produits pour les proposer la prochaine fois
       const nouveauxHE = s.huilesEssentielles.filter((h) => !reglages.huilesEssentiellesConnues.includes(h))
@@ -263,6 +297,8 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
           </>
         )}
 
+        {etape === 3 && <ApercuDescription s={s} />}
+
         {etape === 4 && (
           <>
             <section className="carte">
@@ -299,6 +335,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
           </>
         )}
 
+        {etape === 5 && <ApercuDescription s={s} />}
         {etape === 5 && (
           <section className="carte">
             <h2>On vérifie</h2>
@@ -308,11 +345,6 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
               <dt>Durée</dt><dd>{s.duree} min</dd>
               <dt>Stress</dt><dd>{s.avant.stress ?? '—'} → {s.apres.stress ?? '—'} /10</dd>
               <dt>Inconfort</dt><dd>{s.avant.inconfort ?? '—'} → {s.apres.inconfort ?? '—'} /10</dd>
-              <dt>Procubitus</dt><dd>{s.manoeuvres.procubitus.join(', ') || '—'}</dd>
-              <dt>Décubitus</dt><dd>{s.manoeuvres.decubitus.join(', ') || '—'}</dd>
-              <dt>Outils</dt><dd>{s.outils.map((o) => o.nom + (o.ou ? ` (${o.ou})` : '')).join(', ') || '—'}</dd>
-              {s.huilesEssentielles.length > 0 && <><dt>HE</dt><dd>{s.huilesEssentielles.join(', ')}</dd></>}
-              <dt>Produits</dt><dd>{s.produits.join(', ') || '—'}</dd>
               <dt>Conseils</dt><dd>{s.conseils.join(', ') || '—'}</dd>
               <dt>Prochain RDV</dt><dd>{[s.prochainRdv.quand, s.prochainRdv.quoi].filter(Boolean).join(' — ') || '—'}</dd>
               {s.reference.vers && <><dt>Référence</dt><dd>{s.reference.vers}{s.reference.raison && ` — ${s.reference.raison}`}</dd></>}

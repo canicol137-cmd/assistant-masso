@@ -410,3 +410,11 @@ p.alerte { margin: 0; font-weight: 700; }
 .ligne-seance { width: 100%; text-align: left; display: grid; gap: 2px; padding: 10px 12px; border: none; border-radius: 14px; background: var(--fond); color: var(--texte); }
 .ligne-seance small { color: var(--gris); }
 .descriptions { display: grid; gap: 10px; padding: 10px 12px; background: var(--marine-pale); border-radius: 14px; }
+
+/* Détail des manœuvres par catégorie */
+.bloc-categorie { display: grid; gap: 8px; padding: 12px; border: 1.5px solid var(--marine-pale); border-radius: 16px; background: var(--fond); }
+.titre-categorie { margin: 0; font-weight: 700; color: var(--marine); font-size: 1.05rem; }
+.puce.petite { min-height: 36px; padding: 4px 12px; font-size: 0.85rem; }
+.apercu-description { background: #f0f6ff; }
+.apercu-description p { margin: 0; line-height: 1.55; }
+.paragraphe-soin { margin: 0; line-height: 1.55; }

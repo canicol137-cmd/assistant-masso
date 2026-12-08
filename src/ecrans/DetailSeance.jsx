@@ -1,6 +1,7 @@
 // Une note de séance : tout le contenu, la dictée brute intacte, corriger, historique.
 import { useEffect, useState } from 'react'
-import { decrites, historiqueSeance } from '../donnees/seances.js'
+import { historiqueSeance } from '../donnees/seances.js'
+import { descriptionSoin } from '../donnees/manoeuvres.js'
 import { historiqueClient } from '../donnees/clients.js'
 import { lireReglages } from '../donnees/reglages.js'
 
@@ -63,14 +64,8 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
         </section>
 
         <section className="carte">
-          <p className="etiquette">— Soins —</p>
-          <dl className="resume">
-            <dt>Procubitus</dt><dd>{decrites(s, 'procubitus')}</dd>
-            <dt>Décubitus</dt><dd>{decrites(s, 'decubitus')}</dd>
-            <dt>Outils</dt><dd>{s.outils.length ? s.outils.map((o) => o.nom + (o.ou ? ` (${o.ou})` : '')).join(', ') : '—'}</dd>
-            {s.huilesEssentielles.length > 0 && <><dt>HE</dt><dd>{liste(s.huilesEssentielles)}</dd></>}
-            <dt>Produits</dt><dd>{liste(s.produits)}</dd>
-          </dl>
+          <p className="etiquette">— Description du soin —</p>
+          {(s.descriptionSoin ?? descriptionSoin(s)).split('\n').map((l, k) => <p key={k} className="paragraphe-soin">{l}</p>)}
         </section>
 
         <section className="carte">

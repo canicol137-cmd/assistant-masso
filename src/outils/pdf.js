@@ -2,7 +2,7 @@
 // Le PDF est fabriqué SUR l'appareil (rien n'est envoyé en ligne), puis téléchargé.
 // Ne contient JAMAIS la dictée brute ni les notes « À se rappeler » (personnelles).
 import { QUESTIONS_SANTE, age } from '../donnees/questionnaire.js'
-import { decrites } from '../donnees/seances.js'
+import { descriptionSoin } from '../donnees/manoeuvres.js'
 
 const MARINE = [6, 32, 91]
 const GRIS = [90, 101, 130]
@@ -98,6 +98,16 @@ async function creerDocument(titre, client, reglages) {
       doc.setFont('helvetica', 'normal').setTextColor(30, 30, 30).text(lignes, MARGE + 48, y)
       y += nb * 4.4 + 1.5
     },
+    // Texte en pleine largeur (la description du soin), un paragraphe par ligne
+    paragraphe(texte) {
+      doc.setFont('helvetica', 'normal').setFontSize(9.5).setTextColor(30, 30, 30)
+      for (const p of propre(texte || '—').split('\n')) {
+        const lignes = doc.splitTextToSize(p, LARGEUR)
+        place(lignes.length * 4.4 + 2)
+        doc.text(lignes, MARGE, y)
+        y += lignes.length * 4.4 + 2
+      }
+    },
     async image(dataUrl, largeur, hauteur) {
       place(hauteur + 2)
       const img = await imageLegere(dataUrl, 500)
@@ -137,11 +147,7 @@ export async function pdfSeance(client, s, reglages) {
     e.ligne('Zones connexes', s.tensions.zonesConnexes.filter(Boolean).join(', '))
   }
   e.section('Soins')
-  e.ligne('Procubitus', decrites(s, 'procubitus'))
-  e.ligne('Décubitus', decrites(s, 'decubitus'))
-  e.ligne('Outils', s.outils.map((o) => o.nom + (o.ou ? ` (${o.ou})` : '')).join(', '))
-  if (s.huilesEssentielles?.length) e.ligne('Huiles essentielles', s.huilesEssentielles.join(', '))
-  e.ligne('Huiles et produits', s.produits.join(', '))
+  e.paragraphe(s.descriptionSoin ?? descriptionSoin(s))
   e.section('Après la séance')
   e.ligne('Constatations', s.constatations)
   e.ligne('Commentaire du client', s.commentaireClient)
