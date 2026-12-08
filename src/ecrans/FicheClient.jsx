@@ -4,6 +4,7 @@ import { historiqueClient } from '../donnees/clients.js'
 import { calculerAlertes } from '../donnees/alertes.js'
 import { QUESTIONS_SANTE, age } from '../donnees/questionnaire.js'
 import BlocAlertes from '../composants/BlocAlertes.jsx'
+import VisionneusePdf from '../composants/VisionneusePdf.jsx'
 import { seancesDuClient } from '../donnees/seances.js'
 import { lireReglages } from '../donnees/reglages.js'
 
@@ -13,6 +14,7 @@ const dateFr = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-CA', { day: 
 export default function FicheClient({ id, surMettreAJour, surSigner, surNouvelleSeance, surOuvrirSeance, surRetour }) {
   const [versions, setVersions] = useState(null)
   const [voirSante, setVoirSante] = useState(false)
+  const [pdfOuvert, setPdfOuvert] = useState(null) // PDF affiché dans la visionneuse
   const [texteVu, setTexteVu] = useState(null) // consentement dont on affiche le texte signé
 
   const [seances, setSeances] = useState([])
@@ -26,6 +28,14 @@ export default function FicheClient({ id, surMettreAJour, surSigner, surNouvelle
   const c = versions.at(-1).contenu
   const alertes = calculerAlertes(c)
   const reponsesOui = QUESTIONS_SANTE.filter((q) => c.sante?.[q.id]?.oui === true)
+
+  // Questionnaire en PDF : le voir dans l'app, ou le télécharger pour Medexa
+  async function pdfQuestionnaireClient(action) {
+    const [{ pdfQuestionnaire }, reglages] = await Promise.all([import('../outils/pdf.js'), lireReglages()])
+    const pdf = await pdfQuestionnaire(c, reglages)
+    if (action === 'voir') setPdfOuvert(pdf)
+    else pdf.telecharger()
+  }
 
   return (
     <div className="page">
@@ -92,10 +102,10 @@ export default function FicheClient({ id, surMettreAJour, surSigner, surNouvelle
           )}
           <p className="info">Questionnaire signé le {dateFr(c.questionnaireSigneLe)}</p>
           {c.signatureQuestionnaire && <img className="image-signature" src={c.signatureQuestionnaire} alt="Signature du client" />}
-          <button className="gros-bouton secondaire" onClick={async () => {
-            const [{ pdfQuestionnaire }, reglages] = await Promise.all([import('../outils/pdf.js'), lireReglages()])
-            pdfQuestionnaire(c, reglages)
-          }}>📄 Questionnaire en PDF (Medexa)</button>
+          <div className="navigation">
+            <button className="gros-bouton secondaire" onClick={() => pdfQuestionnaireClient('voir')}>👁️ Voir le questionnaire PDF</button>
+            <button className="gros-bouton secondaire" onClick={() => pdfQuestionnaireClient('telecharger')}>⬇️ Télécharger</button>
+          </div>
         </section>
 
         <section className="carte">
@@ -157,6 +167,7 @@ export default function FicheClient({ id, surMettreAJour, surSigner, surNouvelle
             </ol>
           </section>
         )}
+        {pdfOuvert && <VisionneusePdf pdf={pdfOuvert} surFermer={() => setPdfOuvert(null)} />}
       </main>
     </div>
   )

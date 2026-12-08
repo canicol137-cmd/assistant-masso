@@ -7,6 +7,7 @@ import { structureSoin } from '../donnees/manoeuvres.js'
 import { historiqueClient } from '../donnees/clients.js'
 import { lireReglages } from '../donnees/reglages.js'
 import TableauSoin from '../composants/TableauSoin.jsx'
+import VisionneusePdf from '../composants/VisionneusePdf.jsx'
 
 const dateFr = (iso) => new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -31,6 +32,7 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
   const [versions, setVersions] = useState(null)
   const [voirDictee, setVoirDictee] = useState(false)
   const [pdfEnCours, setPdfEnCours] = useState(false)
+  const [pdfOuvert, setPdfOuvert] = useState(null) // PDF affiché dans la visionneuse
 
   useEffect(() => {
     historiqueSeance(id).then(setVersions)
@@ -41,15 +43,18 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
   const validee = s.statut === 'validee'
   const t = s.tensions || {}
 
-  async function telechargerPdf() {
+  // Fabrique le PDF (sans le télécharger), puis le montre ou le télécharge
+  async function preparerPdf(action) {
     setPdfEnCours(true)
     const [{ pdfSeance }, client, reglages] = await Promise.all([
       import('../outils/pdf.js'),
       historiqueClient(s.clientId).then((v) => v.at(-1).contenu),
       lireReglages(),
     ])
-    await pdfSeance(client, s, reglages)
+    const pdf = await pdfSeance(client, s, reglages)
     setPdfEnCours(false)
+    if (action === 'voir') setPdfOuvert(pdf)
+    else pdf.telecharger()
   }
 
   return (
@@ -112,7 +117,11 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
           </section>
         )}
 
-        <button className="gros-bouton principal" disabled={pdfEnCours} onClick={telechargerPdf}>{pdfEnCours ? 'Préparation…' : '📄 PDF pour Medexa'}</button>
+        <div className="navigation">
+          <button className="gros-bouton principal" disabled={pdfEnCours} onClick={() => preparerPdf('voir')}>{pdfEnCours ? 'Préparation…' : '👁️ Voir le PDF'}</button>
+          <button className="gros-bouton secondaire" disabled={pdfEnCours} onClick={() => preparerPdf('telecharger')}>⬇️ Télécharger</button>
+        </div>
+        {pdfOuvert && <VisionneusePdf pdf={pdfOuvert} surFermer={() => setPdfOuvert(null)} />}
         {!validee && <p className="info centre">Le PDF d'un brouillon porte la mention « BROUILLON ».</p>}
         <button className="gros-bouton secondaire" onClick={() => surCorriger(s)}>{validee ? '✏️ Corriger (garde l\'historique)' : '✏️ Continuer / valider'}</button>
 

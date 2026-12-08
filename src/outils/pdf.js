@@ -169,7 +169,9 @@ async function creerDocument(titre, client, reglages) {
         doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...GRIS)
         doc.text(`${propre(piedDePage)} — page ${i} de ${n}`, 105, hauteurPage - 8, { align: 'center' })
       }
-      doc.save(nomFichier)
+      // On ne télécharge plus automatiquement : on retourne le PDF, l'écran décide
+      // (le montrer dans la visionneuse, ou le télécharger pour Medexa).
+      return { blob: doc.output('blob'), nom: nomFichier, telecharger: () => doc.save(nomFichier) }
     },
   }
 }
@@ -206,7 +208,7 @@ export async function pdfSeance(client, s, reglages) {
   if (s.reference?.vers) e.ligne('Référence', [s.reference.vers, s.reference.raison].filter(Boolean).join(' — '))
 
   const etat = s.statut === 'validee' ? `Note validée le ${dateFr(s.valideeLe)}` : 'BROUILLON — note non validée'
-  e.terminer(`${s.date}_${initiales(client)}_Seance.pdf`, `${etat} · ${reglages.nomTherapeute}`)
+  return e.terminer(`${s.date}_${initiales(client)}_Seance.pdf`, `${etat} · ${reglages.nomTherapeute}`)
 }
 
 // ---------- Questionnaire de santé ----------
@@ -248,5 +250,5 @@ export async function pdfQuestionnaire(client, reglages) {
   e.ligne('Consentement au soin', c.consentements?.soin ? `signé le ${dateFr(c.consentements.soin.signeLe)}` : 'non signé')
 
   const date = (c.questionnaireSigneLe || new Date().toISOString()).slice(0, 10)
-  e.terminer(`${date}_${initiales(c)}_Questionnaire.pdf`, `Questionnaire de santé · ${reglages.nomTherapeute}`)
+  return e.terminer(`${date}_${initiales(c)}_Questionnaire.pdf`, `Questionnaire de santé · ${reglages.nomTherapeute}`)
 }

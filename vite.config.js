@@ -19,7 +19,7 @@ export default defineConfig({
       registerType: 'autoUpdate', // l'app se met à jour toute seule
       // Fichiers gardés sur l'appareil pour que l'app s'ouvre même sans Internet
       // (incluant la police et le logo)
-      workbox: { globPatterns: ['**/*.{js,css,html,png,woff2,webmanifest}'] },
+      workbox: { globPatterns: ['**/*.{js,mjs,css,html,png,woff2,webmanifest}'], maximumFileSizeToCacheInBytes: 5 * 1024 * 1024 },
       manifest: {
         name: 'Assistant Masso',
         short_name: 'Masso',
