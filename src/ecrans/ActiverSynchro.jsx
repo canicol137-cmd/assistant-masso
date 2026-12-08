@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { activerSurCetAppareil, creerCompte } from '../synchro/compte.js'
 import { marquerSynchroActivee, synchroniser } from '../synchro/synchroniser.js'
 import { normaliserPhrase, problemePhrase } from '../securite/phrase.js'
+import ChampPhrase from '../composants/ChampPhrase.jsx'
 
 const NOMS_ETAPES = ['Courriel', 'Phrase secrète', 'Confirmer']
 
@@ -113,14 +114,8 @@ export default function ActiverSynchro({ surTermine, surQuitter, surDejaCompte }
               Les majuscules ne comptent pas.
             </p>
             <p className="info"><strong>Personne ne pourra la récupérer si tu l'oublies</strong> — même pas moi. Note-la dans ton gestionnaire de mots de passe ou sur papier, en lieu sûr.</p>
-            <label className="champ">
-              Phrase secrète
-              <input type="password" autoComplete="new-password" value={phrase} onChange={(e) => setPhrase(e.target.value)} />
-            </label>
-            <label className="champ">
-              Retape-la
-              <input type="password" autoComplete="new-password" value={phrase2} onChange={(e) => setPhrase2(e.target.value)} />
-            </label>
+            <ChampPhrase libelle="Phrase secrète" valeur={phrase} surChangement={setPhrase} autoComplete="new-password" />
+            <ChampPhrase libelle="Retape-la" valeur={phrase2} surChangement={setPhrase2} autoComplete="new-password" />
             <label className="case">
               <input type="checkbox" checked={notee} onChange={(e) => setNotee(e.target.checked)} />
               Ma phrase est notée en lieu sûr

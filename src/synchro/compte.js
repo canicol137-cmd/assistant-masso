@@ -1,6 +1,6 @@
 // Ton compte de synchronisation : créer, se connecter, récupérer la clé.
 import { supabase } from './client.js'
-import { deriverDepuisPhrase } from '../securite/phrase.js'
+import { deriverDepuisPhrase, variantesPhrase } from '../securite/phrase.js'
 import { adopterCle, desceller, memeCle, sceller } from '../securite/coffre.js'
 import { versionsBrutes } from '../donnees/base.js'
 
@@ -56,12 +56,24 @@ export async function activerSurCetAppareil(courriel, phrase) {
   marquerActive(courriel.trim())
 }
 
+// Connexion en essayant les variantes de la phrase (apostrophes, accents…).
+// Retourne la clé de scellage de la variante qui a fonctionné.
+async function connecterAvecVariantes(courriel, phrase) {
+  let derniereErreur
+  for (const variante of variantesPhrase(phrase)) {
+    const { cleScellage, motDePasse } = await deriverDepuisPhrase(courriel, variante)
+    const { error } = await supabase.auth.signInWithPassword({ email: courriel.trim(), password: motDePasse })
+    if (!error) return cleScellage
+    derniereErreur = error
+    if (!String(error.message).toLowerCase().includes('invalid login')) break // autre problème : inutile d'insister
+  }
+  throw new Error(erreurLisible(derniereErreur))
+}
+
 // NOUVEL APPAREIL (PC) ou NIP OUBLIÉ : se connecter et récupérer la clé avec la phrase.
 // Après ça, l'app demande de choisir un NIP pour cet appareil.
 export async function recupererAvecPhrase(courriel, phrase) {
-  const { cleScellage, motDePasse } = await deriverDepuisPhrase(courriel, phrase)
-  const { error } = await supabase.auth.signInWithPassword({ email: courriel.trim(), password: motDePasse })
-  if (error) throw new Error(erreurLisible(error))
+  const cleScellage = await connecterAvecVariantes(courriel, phrase)
   const { data: coffre, error: e2 } = await supabase.from('coffre').select('iv, enveloppe').maybeSingle()
   if (e2) throw new Error(erreurLisible(e2))
   if (!coffre) throw new Error("Aucune donnée en ligne pour ce compte. Active d'abord la synchronisation sur ton téléphone.")
@@ -88,9 +100,7 @@ async function verifierCompatibilite(cle) {
 // CONNEXION PERDUE (la synchro était déjà active sur cet appareil) : on se reconnecte avec la
 // phrase secrète. On vérifie que c'est bien le même coffre; les données locales ne bougent pas.
 export async function reconnecter(courriel, phrase) {
-  const { cleScellage, motDePasse } = await deriverDepuisPhrase(courriel, phrase)
-  const { error } = await supabase.auth.signInWithPassword({ email: courriel.trim(), password: motDePasse })
-  if (error) throw new Error(erreurLisible(error))
+  const cleScellage = await connecterAvecVariantes(courriel, phrase)
   const { data: coffre, error: e2 } = await supabase.from('coffre').select('iv, enveloppe').maybeSingle()
   if (e2) throw new Error(erreurLisible(e2))
   const cle = coffre ? await desceller(cleScellage, coffre).catch(() => null) : null

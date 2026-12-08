@@ -30,3 +30,15 @@ export async function deriverDepuisPhrase(courriel, phrase) {
   const motDePasse = enHex(await crypto.subtle.deriveBits(options('connexion'), hk, 256))
   return { cleScellage, motDePasse }
 }
+
+// Variantes à essayer à la CONNEXION : les claviers de téléphone remplacent souvent
+// l'apostrophe ' par ’ (et l'inverse), ou les guillemets. On essaie ces variantes
+// (au plus 4) pour retrouver la phrase telle qu'elle a été tapée à l'activation.
+export function variantesPhrase(phrase) {
+  const droites = phrase.replace(/[’‘ʼ]/g, "'").replace(/[«»“”]/g, '"')
+  const courbes = phrase.replace(/'/g, '’')
+  const sansAccents = phrase.normalize('NFD').replace(/[̀-ͯ]/g, '')
+  const uniques = new Map()
+  for (const v of [phrase, droites, courbes, sansAccents]) uniques.set(normaliserPhrase(v), v)
+  return [...uniques.values()].slice(0, 4)
+}

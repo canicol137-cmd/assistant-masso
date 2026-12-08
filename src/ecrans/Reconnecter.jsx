@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { courrielSynchro, reconnecter } from '../synchro/compte.js'
 import { synchroniser } from '../synchro/synchroniser.js'
+import ChampPhrase from '../composants/ChampPhrase.jsx'
 
 export default function Reconnecter({ surTermine, surRetour }) {
   const [courriel, setCourriel] = useState(courrielSynchro() || '')
@@ -34,7 +35,8 @@ export default function Reconnecter({ surTermine, surRetour }) {
           <h2>🔑 Connexion à la synchronisation</h2>
           <p className="info">Entre le courriel et la phrase secrète de ta synchronisation. Tes données sur cet appareil ne changent pas : on rétablit seulement la connexion avec ton compte en ligne.</p>
           <label className="champ">Courriel<input type="email" autoComplete="email" value={courriel} onChange={(e) => setCourriel(e.target.value)} /></label>
-          <label className="champ">Phrase secrète<input type="password" autoComplete="current-password" value={phrase} onChange={(e) => setPhrase(e.target.value)} /></label>
+          <ChampPhrase libelle="Phrase secrète" valeur={phrase} surChangement={setPhrase} />
+          <p className="info">Touche 👁️ pour vérifier ce que tu as tapé. Les majuscules ne comptent pas, mais les accents oui.</p>
           <p className="message" role="alert">{erreur}</p>
           <button className="gros-bouton principal" disabled={occupe || !phrase} onClick={valider}>{occupe ? 'Connexion…' : 'Me connecter'}</button>
         </section>

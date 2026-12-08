@@ -4,6 +4,7 @@
 // Ensuite, l'app te demande de choisir un NIP pour cet appareil.
 import { useState } from 'react'
 import { recupererAvecPhrase } from '../synchro/compte.js'
+import ChampPhrase from '../composants/ChampPhrase.jsx'
 
 export default function Recuperer({ surReussi, surQuitter }) {
   const [courriel, setCourriel] = useState('')
@@ -32,10 +33,7 @@ export default function Recuperer({ surReussi, surQuitter }) {
           Courriel
           <input type="email" autoComplete="email" value={courriel} onChange={(e) => setCourriel(e.target.value)} />
         </label>
-        <label className="champ">
-          Phrase secrète
-          <input type="password" autoComplete="current-password" value={phrase} onChange={(e) => setPhrase(e.target.value)} />
-        </label>
+        <ChampPhrase libelle="Phrase secrète" valeur={phrase} surChangement={setPhrase} />
       </section>
       <p className="message" role="alert">{erreur}</p>
       <div className="navigation">
