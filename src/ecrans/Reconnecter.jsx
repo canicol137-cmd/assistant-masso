@@ -27,16 +27,16 @@ export default function Reconnecter({ surTermine, surRetour }) {
     <div className="page">
       <header className="barre-haut">
         <button className="bouton-retour" onClick={surRetour}>← Retour</button>
-        <span className="titre-page">Me reconnecter</span>
+        <span className="titre-page">Me connecter</span>
       </header>
       <main className="contenu pile-cartes">
         <section className="carte">
           <h2>🔑 Connexion à la synchronisation</h2>
-          <p className="info">La connexion en ligne de cet appareil a été perdue. Entre ta phrase secrète pour la rétablir. Tes données sur cet appareil ne changent pas.</p>
+          <p className="info">Entre le courriel et la phrase secrète de ta synchronisation. Tes données sur cet appareil ne changent pas : on rétablit seulement la connexion avec ton compte en ligne.</p>
           <label className="champ">Courriel<input type="email" autoComplete="email" value={courriel} onChange={(e) => setCourriel(e.target.value)} /></label>
           <label className="champ">Phrase secrète<input type="password" autoComplete="current-password" value={phrase} onChange={(e) => setPhrase(e.target.value)} /></label>
           <p className="message" role="alert">{erreur}</p>
-          <button className="gros-bouton principal" disabled={occupe || !phrase} onClick={valider}>{occupe ? 'Connexion…' : 'Me reconnecter'}</button>
+          <button className="gros-bouton principal" disabled={occupe || !phrase} onClick={valider}>{occupe ? 'Connexion…' : 'Me connecter'}</button>
         </section>
       </main>
     </div>

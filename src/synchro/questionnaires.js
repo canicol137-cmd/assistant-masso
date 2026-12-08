@@ -15,8 +15,10 @@ const JOURS_VALIDITE = 14
 export async function creerInvitation({ prenom = '', clientId = null } = {}) {
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) {
-    const e = new Error(synchroActive() ? 'Ta connexion en ligne a été perdue : reconnecte-toi (une seule fois).' : "Active d'abord la synchronisation (l'envoi de questionnaires passe par ton compte en ligne).")
-    e.reconnexion = synchroActive()
+    const e = new Error(synchroActive()
+      ? 'Ta connexion en ligne a été perdue : reconnecte-toi (une seule fois).'
+      : "Cet appareil n'est pas connecté à ton compte en ligne. Connecte-toi avec ta phrase secrète (une seule fois).")
+    e.reconnexion = true
     throw e
   }
   const r = await lireReglages()

@@ -63,7 +63,7 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surR
             <label className="champ">Cellulaire (facultatif)<input type="tel" value={telephone} onChange={(e) => setTelephone(e.target.value)} /></label>
             <label className="champ">Courriel (facultatif)<input type="email" value={courriel} onChange={(e) => setCourriel(e.target.value)} /></label>
             <p className="message" role="alert">{erreur}</p>
-            {reconnexion && <button className="gros-bouton principal" onClick={surReconnecter}>🔑 Me reconnecter</button>}
+            {reconnexion && <button className="gros-bouton principal" onClick={surReconnecter}>🔑 Me connecter</button>}
             <button className="gros-bouton principal" disabled={occupe} onClick={creer}>{occupe ? 'Création du lien…' : 'Créer le lien'}</button>
           </section>
         ) : (

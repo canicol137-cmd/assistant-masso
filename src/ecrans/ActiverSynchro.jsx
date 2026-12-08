@@ -7,7 +7,7 @@ import { normaliserPhrase, problemePhrase } from '../securite/phrase.js'
 
 const NOMS_ETAPES = ['Courriel', 'Phrase secrète', 'Confirmer']
 
-export default function ActiverSynchro({ surTermine, surQuitter }) {
+export default function ActiverSynchro({ surTermine, surQuitter, surDejaCompte }) {
   const [etape, setEtape] = useState(1)
   const [courriel, setCourriel] = useState('')
   const [phrase, setPhrase] = useState('')
@@ -85,6 +85,14 @@ export default function ActiverSynchro({ surTermine, surQuitter }) {
       </div>
 
       <main className="contenu">
+        {etape === 1 && (
+          <section className="carte deja-compte">
+            <h2>Tu as déjà activé la synchronisation?</h2>
+            <p className="info">(sur ton PC ou sur cet appareil, une autre fois)</p>
+            <button className="gros-bouton principal" onClick={surDejaCompte}>🔑 Oui : me connecter avec ma phrase secrète</button>
+            <p className="info centre">Sinon, c'est la première fois : continue ci-dessous.</p>
+          </section>
+        )}
         {etape === 1 && (
           <section className="carte">
             <h2>Ton courriel</h2>

@@ -139,11 +139,11 @@ export default function App() {
       <DetailDepense id={ecran.id} surRetour={retour}
         surCorriger={(initial, etapeDepart) => naviguer({ nom: 'depense', id: ecran.id, initial, etapeDepart })} />
     )
-  else if (ecran.nom === 'synchro') contenu = <ActiverSynchro surTermine={() => changerPile([ACCUEIL])} surQuitter={retour} />
+  else if (ecran.nom === 'synchro') contenu = <ActiverSynchro surTermine={() => changerPile([ACCUEIL])} surQuitter={retour} surDejaCompte={() => naviguer({ nom: 'reconnecter' })} />
   else if (ecran.nom === 'reglages') contenu = <Reglages surRetour={retour} />
   else if (ecran.nom === 'envoyerQuestionnaire')
     contenu = <EnvoyerQuestionnaire client={ecran.client} clientId={ecran.clientId} surRetour={retour} surReconnecter={() => naviguer({ nom: 'reconnecter' })} />
-  else if (ecran.nom === 'reconnecter') contenu = <Reconnecter surTermine={retour} surRetour={retour} />
+  else if (ecran.nom === 'reconnecter') contenu = <Reconnecter surTermine={() => changerPile([ACCUEIL])} surRetour={retour} />
   else if (ecran.nom === 'importerQuestionnaire')
     contenu = <ImporterQuestionnaire surRetour={retour} surOuvrirClient={(id) => { changerPile([ACCUEIL]); naviguer({ nom: 'ficheClient', id }) }} />
   else if (ecran.nom === 'clients')
