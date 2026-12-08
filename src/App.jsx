@@ -20,6 +20,7 @@ import AssistantSeance from './ecrans/AssistantSeance.jsx'
 import DetailSeance from './ecrans/DetailSeance.jsx'
 import EnvoyerQuestionnaire from './ecrans/EnvoyerQuestionnaire.jsx'
 import ImporterQuestionnaire from './ecrans/ImporterQuestionnaire.jsx'
+import Reconnecter from './ecrans/Reconnecter.jsx'
 import ListeRevenus from './ecrans/ListeRevenus.jsx'
 import DetailRevenu from './ecrans/DetailRevenu.jsx'
 import { delaiVerrouillageMinutes } from './parametres.js'
@@ -141,7 +142,8 @@ export default function App() {
   else if (ecran.nom === 'synchro') contenu = <ActiverSynchro surTermine={() => changerPile([ACCUEIL])} surQuitter={retour} />
   else if (ecran.nom === 'reglages') contenu = <Reglages surRetour={retour} />
   else if (ecran.nom === 'envoyerQuestionnaire')
-    contenu = <EnvoyerQuestionnaire client={ecran.client} clientId={ecran.clientId} surRetour={retour} />
+    contenu = <EnvoyerQuestionnaire client={ecran.client} clientId={ecran.clientId} surRetour={retour} surReconnecter={() => naviguer({ nom: 'reconnecter' })} />
+  else if (ecran.nom === 'reconnecter') contenu = <Reconnecter surTermine={retour} surRetour={retour} />
   else if (ecran.nom === 'importerQuestionnaire')
     contenu = <ImporterQuestionnaire surRetour={retour} surOuvrirClient={(id) => { changerPile([ACCUEIL]); naviguer({ nom: 'ficheClient', id }) }} />
   else if (ecran.nom === 'clients')

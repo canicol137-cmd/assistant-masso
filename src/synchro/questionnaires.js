@@ -1,5 +1,7 @@
 // Questionnaires en ligne — TON côté : créer un lien (invitation), récupérer les réponses.
-import { supabase, ADRESSE_APP } from './config.js'
+import { supabase } from './client.js'
+import { synchroActive } from './compte.js'
+import { ADRESSE_APP } from './config.js'
 import { ajouterVersion, dernieresVersions } from '../donnees/base.js'
 import { coordonneesCompletes, lireReglages } from '../donnees/reglages.js'
 import { VERSION, texteLoi25, texteSoin } from '../donnees/consentements.js'
@@ -12,7 +14,11 @@ const JOURS_VALIDITE = 14
 // Le prénom et le lien avec un dossier existant restent CHEZ TOI (chiffrés), pas en ligne.
 export async function creerInvitation({ prenom = '', clientId = null } = {}) {
   const { data: { session } } = await supabase.auth.getSession()
-  if (!session) throw new Error("Active d'abord la synchronisation (l'envoi de questionnaires passe par ton compte en ligne).")
+  if (!session) {
+    const e = new Error(synchroActive() ? 'Ta connexion en ligne a été perdue : reconnecte-toi (une seule fois).' : "Active d'abord la synchronisation (l'envoi de questionnaires passe par ton compte en ligne).")
+    e.reconnexion = synchroActive()
+    throw e
+  }
   const r = await lireReglages()
   if (!coordonneesCompletes(r)) throw new Error("Entre d'abord tes coordonnées professionnelles dans ⚙️ Réglages.")
   const { cleId, publique } = await clePubliqueQuestionnaires()

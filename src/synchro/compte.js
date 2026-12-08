@@ -1,5 +1,5 @@
 // Ton compte de synchronisation : créer, se connecter, récupérer la clé.
-import { supabase } from './config.js'
+import { supabase } from './client.js'
 import { deriverDepuisPhrase } from '../securite/phrase.js'
 import { adopterCle, desceller, memeCle, sceller } from '../securite/coffre.js'
 import { versionsBrutes } from '../donnees/base.js'
@@ -83,4 +83,18 @@ async function verifierCompatibilite(cle) {
   } catch {
     throw new Error('Cet appareil contient déjà d\'autres données qui ne viennent pas de ce compte. Rien n\'a été changé.')
   }
+}
+
+// CONNEXION PERDUE (la synchro était déjà active sur cet appareil) : on se reconnecte avec la
+// phrase secrète. On vérifie que c'est bien le même coffre; les données locales ne bougent pas.
+export async function reconnecter(courriel, phrase) {
+  const { cleScellage, motDePasse } = await deriverDepuisPhrase(courriel, phrase)
+  const { error } = await supabase.auth.signInWithPassword({ email: courriel.trim(), password: motDePasse })
+  if (error) throw new Error(erreurLisible(error))
+  const { data: coffre, error: e2 } = await supabase.from('coffre').select('iv, enveloppe').maybeSingle()
+  if (e2) throw new Error(erreurLisible(e2))
+  const cle = coffre ? await desceller(cleScellage, coffre).catch(() => null) : null
+  if (!cle) throw new Error('Phrase secrète incorrecte.')
+  if (!(await memeCle(cle))) throw new Error("Ce compte ne correspond pas aux données de cet appareil.")
+  marquerActive(courriel.trim())
 }

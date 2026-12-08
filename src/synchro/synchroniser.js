@@ -3,7 +3,7 @@
 //   - ce que j'ai et que le serveur n'a pas → je l'envoie;
 //   - ce que le serveur a et que je n'ai pas → je le télécharge.
 import { useSyncExternalStore } from 'react'
-import { supabase } from './config.js'
+import { supabase } from './client.js'
 import { synchroActive } from './compte.js'
 import {
   idsPhotos, importerPhoto, importerVersion, photoBrute, renumeroterVersion, versionsBrutes,
@@ -54,7 +54,7 @@ export function synchroniser() {
 async function executer() {
   if (!navigator.onLine) return changerEtat({ statut: 'hors-ligne' })
   const { data: { session } } = await supabase.auth.getSession()
-  if (!session) return changerEtat({ statut: 'erreur', message: 'Reconnecte-toi à la synchronisation.' })
+  if (!session) return changerEtat({ statut: 'deconnecte', message: '' }) // connexion perdue : bouton « Me reconnecter »
   changerEtat({ statut: 'en-cours' })
   try {
     let recus = 0

@@ -4,7 +4,9 @@
 // puis le questionnaire, puis le consentement au soin et les signatures.
 // Les réponses sont chiffrées sur SON téléphone avec ta clé publique, puis envoyées.
 import { useEffect, useState } from 'react'
-import { supabase } from '../synchro/config.js'
+import { creerClientPublic } from '../synchro/config.js'
+
+const supabase = creerClientPublic() // connexion séparée : ne touche jamais la session du massothérapeute
 import { chiffrerPourTherapeute } from './chiffrementClient.js'
 import { PRESSIONS, SANTE_PARTIE_1, SANTE_PARTIE_2, SEXES, age } from '../donnees/questionnaire.js'
 import QuestionSante from '../composants/QuestionSante.jsx'

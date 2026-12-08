@@ -5,11 +5,13 @@
 // ⚠️ Ne JAMAIS mettre ici la clé « secret » ou « service_role ».
 import { createClient } from '@supabase/supabase-js'
 
-const URL_SUPABASE = 'https://cwohqqtsfnfjbnoyvfve.supabase.co'
-const CLE_PUBLIQUE = 'sb_publishable_dw2wTqK06fytjR25s0XvXw_KnqHQ8YK'
-
-export const supabase = createClient(URL_SUPABASE, CLE_PUBLIQUE, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-})
-
+export const URL_SUPABASE = 'https://cwohqqtsfnfjbnoyvfve.supabase.co'
+export const CLE_PUBLIQUE = 'sb_publishable_dw2wTqK06fytjR25s0XvXw_KnqHQ8YK'
 export const ADRESSE_APP = 'https://canicol137-cmd.github.io/assistant-masso/'
+
+// Connexion « anonyme » pour la page publique du questionnaire :
+// elle ne lit, n'écrit et ne renouvelle JAMAIS ta session (même ouverte sur ton propre téléphone).
+export const creerClientPublic = () =>
+  createClient(URL_SUPABASE, CLE_PUBLIQUE, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'assistant-masso-public' },
+  })

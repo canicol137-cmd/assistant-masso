@@ -161,7 +161,11 @@ export default function Accueil({ naviguer, surVerrouiller }) {
           <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'liste' })}>Mes dépenses</button>
         </div>
 
-        {synchro.statut === 'inactive' ? (
+        {synchro.statut === 'deconnecte' ? (
+          <button className="gros-bouton principal bouton-synchro" onClick={() => naviguer({ nom: 'reconnecter' })}>
+            🔑 Synchronisation en pause — me reconnecter
+          </button>
+        ) : synchro.statut === 'inactive' ? (
           <button className="gros-bouton secondaire bouton-synchro" onClick={() => naviguer({ nom: 'synchro' })}>
             ☁️ Activer la synchronisation avec mon PC
           </button>

@@ -3,12 +3,13 @@
 import { useState } from 'react'
 import { creerInvitation } from '../synchro/questionnaires.js'
 
-export default function EnvoyerQuestionnaire({ client, clientId, surRetour }) {
+export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surReconnecter }) {
   const [prenom, setPrenom] = useState(client?.prenom ?? '')
   const [telephone, setTelephone] = useState(client?.telephone ?? '')
   const [courriel, setCourriel] = useState(client?.courriel ?? '')
   const [invitation, setInvitation] = useState(null)
   const [erreur, setErreur] = useState('')
+  const [reconnexion, setReconnexion] = useState(false)
   const [occupe, setOccupe] = useState(false)
   const [copie, setCopie] = useState(false)
 
@@ -19,6 +20,7 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour }) {
       setInvitation(await creerInvitation({ prenom, clientId }))
     } catch (e) {
       setErreur(e.message)
+      setReconnexion(Boolean(e.reconnexion))
     }
     setOccupe(false)
   }
@@ -61,6 +63,7 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour }) {
             <label className="champ">Cellulaire (facultatif)<input type="tel" value={telephone} onChange={(e) => setTelephone(e.target.value)} /></label>
             <label className="champ">Courriel (facultatif)<input type="email" value={courriel} onChange={(e) => setCourriel(e.target.value)} /></label>
             <p className="message" role="alert">{erreur}</p>
+            {reconnexion && <button className="gros-bouton principal" onClick={surReconnecter}>🔑 Me reconnecter</button>}
             <button className="gros-bouton principal" disabled={occupe} onClick={creer}>{occupe ? 'Création du lien…' : 'Créer le lien'}</button>
           </section>
         ) : (
