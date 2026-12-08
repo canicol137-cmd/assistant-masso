@@ -16,7 +16,9 @@ export const creerClientPublic = () =>
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'assistant-masso-public' },
   })
 
-// Clé Google (Places API New) pour suggérer les adresses. PUBLIQUE par conception :
-// elle est limitée dans Google Cloud à ton site et à l'API Places seulement (+ plafonds par jour).
+// Clé Google (Places API New) pour suggérer les adresses.
+// Elle n'est PAS écrite dans le code (dépôt public) : elle est fournie au moment de préparer l'app,
+// par un « secret » GitHub (CLE_GOOGLE) ou, sur ton PC, par le fichier .env.local (jamais publié).
+// Elle est limitée dans Google Cloud à ton site et à l'API Places seulement.
 // Vide = le champ d'adresse fonctionne sans suggestions.
-export const CLE_GOOGLE = ''
+export const CLE_GOOGLE = import.meta.env.VITE_CLE_GOOGLE || ''
