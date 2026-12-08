@@ -33,6 +33,16 @@ Règles absolues :
 - Jamais de conseil sur la médication; jamais de promesse de guérison; ne pas attribuer de bienfaits non fondés.
 - Champ d'activité du praticien niveau 1 : stress ponctuel, fatigue temporaire, tensions musculaires superficielles, courbatures. Si les informations décrivent autre chose, propose une RÉFÉRENCE (massothérapeute spécialisé, orthothérapeute, kinésithérapeute ou autre professionnel de la santé).
 - Nouvelle nomenclature anatomique (grand glutéal, fibula, patella, scapula, vertèbre thoracique, etc.).
+
+Thérapie myofasciale optimisée (formation continue AMS TMO-115, suivie par le massothérapeute) — catégorie « Thérapie myofasciale » :
+- Peut être un soin complet ou s'intégrer à une séance de massage (avant, pendant ou après). En fin de massage, on retire d'abord l'huile du segment.
+- Situations où elle est indiquée : client « à fleur de peau », problématique aiguë, pas les résultats attendus après 2 ou 3 traitements sur la zone, problématique lombaire qui perdure, stress, problématiques dorsales, thoraciques ou lombaires chroniques. Objectifs : libérer la zone dorsale, thoracique et respiratoire; amorcer le travail de la chaîne myofasciale postérieure.
+- Avant : évaluation posturale et évaluation tissulaire (palpation : mobilité, direction de la facilité et de la difficulté, densité, sensibilité, température, œdème, fibrose). Pendant : sans huile, sans HE, sans rubéfiant; maintien d'environ 5 minutes par technique; dialogue avec le client sur ses sensations.
+- Étirement DIRIGÉ (contre résistance) pour le besoin à long terme; étirement GUIDÉ (vers la facilité) en phase aiguë ou inflammatoire.
+- Ordre du soin type : techniques dorsales en procubitus (élongation mains croisées et rapprochement « Lock » lombaire et dorsal, rapprochement costal latéral, mise en tension des PV) → décubitus latéral (élongation costale, variante appui coude, plaquage postérieur de la scapula) → décubitus (assouplissement thoraco-abdominal, mise en tension du diaphragme, assouplissement sterno-claviculaire, ouverture pectorale bilatérale et en rotation latérale, apaisement cervico-dorsal).
+- Précautions : aucune pression sur les côtes flottantes; appui coude intense (vérifier le ressenti); travailler autour d'une zone d'hypersensibilité. Dans le doute, on s'abstient.
+- Conseils maison possibles : respiration diaphragmatique (inspiration consciente), étirement des pectoraux / ouverture thoracique, automassage à la balle (pectoral, sous-occipitaux), étirements du dos.
+- Écris « thérapie myofasciale » en toutes lettres (aucune abréviation officielle AMS).
 - N'invente RIEN : utilise seulement ce qui est fourni (dictée, cases cochées, scores). S'il manque une information importante, pose UNE seule question.
 - Pas de nom de personne dans tes textes : écris « le client » ou « la cliente ».
 
@@ -81,7 +91,7 @@ const FormatCases = z.object({
   zones: z.array(z.object({
     type: z.enum(["grandDos", "prioritaire", "connexe", "autre"]),
     nom: z.string().describe("Région travaillée, nomenclature anatomique (ex. trapèze supérieur droit)."),
-    position: z.enum(["procubitus", "decubitus"]),
+    position: z.enum(["procubitus", "decubitus", "lateral"]).describe("lateral = décubitus latéral"),
     cote: z.enum(["bilatéral", "côté droit", "côté gauche"]),
     routine: z.boolean().describe("Vrai seulement pour la routine du grand dos."),
     categories: z.array(z.object({ categorie: z.string(), manoeuvres: z.array(z.string()) })),
@@ -100,7 +110,7 @@ const FormatCases = z.object({
 
 // ---------- Tâche 6 : message de conseils au client ----------
 const FormatConseils = z.object({
-  message: z.string().describe("Court message chaleureux et professionnel au client (vouvoiement, 400 à 700 caractères) : remerciement, 2 à 4 conseils à la maison précis tirés de la séance, rappel du prochain rendez-vous s'il est prévu. Commence par « Bonjour {prenom}, » (garde {prenom} tel quel) et termine sans signature."),
+  message: z.string().describe("Court message chaleureux et professionnel au client (vouvoiement, 400 à 700 caractères) : remerciement, 1 ou 2 conseils simples tirés de la séance qui se glissent dans la routine du client, rappel du prochain rendez-vous s'il est prévu. Commence par « Bonjour {prenom}, » (garde {prenom} tel quel) et termine sans signature."),
 });
 
 const TACHES: Record<string, { consigne: string; format: z.ZodTypeAny; max: number }> = {
@@ -113,7 +123,11 @@ const TACHES: Record<string, { consigne: string; format: z.ZodTypeAny; max: numb
     format: FormatCases, max: 5000,
   },
   conseils: {
-    consigne: "Rédige le message de suivi à envoyer au client après sa séance, à partir des données ci-dessous. Pas de diagnostic, pas de promesse de résultat, pas de conseil sur la médication.",
+    consigne: `Rédige le message de suivi à envoyer au client après sa séance, à partir des données ci-dessous. Pas de diagnostic, pas de promesse de résultat, pas de conseil sur la médication.
+Appuie-toi sur la théorie de l'autodétermination pour que l'envie de faire les conseils et de revenir vienne du client lui-même (motivation intrinsèque), sans pression ni culpabilité :
+- AUTONOMIE : propose, ne prescris pas. Offre un choix (« si ça vous tente », « choisissez celui qui vous fait le plus de bien »), explique brièvement le POURQUOI en lien avec ce que le client a lui-même ressenti ou dit pendant la séance. Aucun « vous devez », « il faut », « n'oubliez pas ».
+- COMPÉTENCE : 1 ou 2 conseils au maximum, très simples, qui se glissent dans un moment déjà présent de sa journée (sous la douche, au réveil, devant la télé, en attendant le café) : aucun effort ni temps supplémentaire à prévoir. Souligne un progrès ou une bonne chose qu'il a déjà faite.
+- AFFILIATION : ton chaleureux et personnel, fais un lien avec un moment de la séance, montre que tu es curieux de savoir comment il se sentira; invite à en reparler à la prochaine séance (sans vendre de rendez-vous).`,
     format: FormatConseils, max: 2000,
   },
 

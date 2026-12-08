@@ -195,7 +195,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
       })
       // On ne garde que ce qui existe dans tes listes (sécurité : l'IA ne peut rien inventer)
       const zones = (r.zones || []).map((z) => {
-        const nz = nouvelleZone(TYPES_ZONE[z.type] ? z.type : 'autre', z.nom, z.position === 'decubitus' ? 'decubitus' : 'procubitus')
+        const nz = nouvelleZone(TYPES_ZONE[z.type] ? z.type : 'autre', z.nom, ['decubitus', 'lateral'].includes(z.position) ? z.position : 'procubitus')
         nz.cote = z.cote || 'bilatéral'
         nz.routine = z.type === 'grandDos' ? z.routine !== false : false
         for (const { categorie, manoeuvres } of z.categories || []) {

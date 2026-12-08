@@ -9,7 +9,8 @@ const TYPE = 'seance'
 // Listes de base (tu peux en ajouter : elles sont gardées dans ⚙️ Réglages)
 export const MANOEUVRES = ['Routine du grand dos', 'Effleurage', 'Foulage', 'Drainage', 'Pétrissage', 'Friction', 'Percussion', 'Décongestion tissulaire']
 export const OUTILS = ['Huile essentielle', 'Rubéfiant (MyoRub+)', 'Baume Ehrlich', 'Brosse hyperhémiante', 'Vibromasseur', 'Promag', 'Orthocollator (HYDRO)', 'Sac chauffant électrique']
-export const CONSEILS = ['Hydratation', 'Étirements', 'Bain de sel d\'Epsom ou Myosel', 'Rubéfiant à la maison', 'Alimentation légère 24 h']
+export const CONSEILS = ['Hydratation', 'Étirements', 'Bain de sel d\'Epsom ou Myosel', 'Rubéfiant à la maison', 'Alimentation légère 24 h',
+  'Respiration diaphragmatique', 'Étirement des pectoraux', 'Automassage à la balle']
 export const REFERENCES_PRO = ['Massothérapeute spécialisé', 'Orthothérapeute', 'Kinésithérapeute', 'Autre professionnel de la santé']
 export const DUREES = [60, 90, 120]
 export const RAISONS = ['Détente', 'Tensions musculaires']

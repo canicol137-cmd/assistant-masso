@@ -1,7 +1,7 @@
 // Un bloc « zone » de l'étape Soins : la région travaillée, la position, le côté,
 // les catégories → manœuvres cochées, et les outils. Flèches pour changer l'ordre.
 import Puces from './Puces.jsx'
-import { CATALOGUE, COTES } from '../donnees/manoeuvres.js'
+import { CATALOGUE, COTES, rappelsTMO } from '../donnees/manoeuvres.js'
 import { TYPES_ZONE } from '../donnees/zonesSoin.js'
 
 const CATEGORIES = Object.keys(CATALOGUE)
@@ -34,7 +34,7 @@ export default function EditeurZone({ zone, numero, total, listesPerso, outilsDi
       </label>
 
       <div className="puces">
-        {[['procubitus', 'Procubitus'], ['decubitus', 'Décubitus']].map(([v, t]) => (
+        {[['procubitus', 'Procubitus'], ['decubitus', 'Décubitus'], ['lateral', 'Latéral']].map(([v, t]) => (
           <button key={v} className={'puce petite' + (zone.position === v ? ' choisie' : '')} onClick={() => maj({ position: v })}>{t}</button>
         ))}
         <span className="separateur" />
@@ -61,6 +61,8 @@ export default function EditeurZone({ zone, numero, total, listesPerso, outilsDi
             surAjoutChoix={(v) => surAjoutManoeuvre(cat, v)} texteAjout="+ Autre manœuvre" />
         </div>
       ))}
+
+      {rappelsTMO(zone).map((t) => <p key={t} className={t.startsWith('⚠️') ? 'alerte jaune' : 'info'}>{t.startsWith('⚠️') ? t : '💡 ' + t}</p>)}
 
       <p className="sous-titre-carte">Outils sur cette zone</p>
       <Puces choix={outilsDispo} choisis={zone.outils || []} surChangement={(l) => maj({ outils: l })} surAjoutChoix={surAjoutOutil} />

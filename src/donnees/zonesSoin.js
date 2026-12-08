@@ -3,6 +3,8 @@
 //
 // Une zone = { id, type, nom, position, cote, categories: { Effleurage: ['général', …] }, outils: ['Rubéfiant (MyoRub+)', …] }
 
+export const POSITIONS = { procubitus: 'procubitus', decubitus: 'décubitus', lateral: 'décubitus latéral' }
+
 export const TYPES_ZONE = {
   grandDos: 'Grand dos',
   prioritaire: 'Zone prioritaire',
@@ -45,7 +47,7 @@ export function outilsDesZones(zones = []) {
 
 // Titre d'une zone, ex. « 2. Zone prioritaire — trapèze supérieur droit (procubitus) »
 export function titreZone(z, i) {
-  const position = z.position === 'decubitus' ? 'décubitus' : 'procubitus'
+  const position = POSITIONS[z.position] ?? 'procubitus'
   const cote = z.cote && z.cote !== 'bilatéral' ? `, ${z.cote}` : ''
   return `${i + 1}. ${TYPES_ZONE[z.type]}${z.nom ? ` — ${z.nom}` : ''} (${position}${cote})`
 }
