@@ -87,6 +87,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
   const [raisonCorrection, setRaisonCorrection] = useState('')
   const [erreur, setErreur] = useState('')
   const [occupe, setOccupe] = useState(false)
+  const [remplissage, setRemplissage] = useState({ etat: '', message: '' })
   const [ia, setIa] = useState({ etat: '', message: '', question: '', reference: '', rappel: '' }) // ✨ rédaction par l'IA
 
   useEffect(() => {
@@ -177,7 +178,6 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
 
   // ✨ L'IA lit ta dictée et coche les cases (zones dans l'ordre, manœuvres, outils, huiles, conseils…).
   // Elle ne peut choisir que dans tes listes; tu vérifies tout à l'étape Soins.
-  const [remplissage, setRemplissage] = useState({ etat: '', message: '' })
   async function remplirDepuisDictee() {
     const zonesRemplies = (s.zones || []).some((z) => Object.keys(z.categories || {}).length || z.outils?.length)
     if (zonesRemplies && !window.confirm('Des cases sont déjà cochées. Les remplacer par ce que l’IA trouve dans ta dictée?')) return
