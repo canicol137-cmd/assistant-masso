@@ -2,6 +2,8 @@
 // (« Volet Détente » et « Volet Tensions musculaires »). Tu peux en ajouter dans l'app.
 // Sert à cocher les manœuvres et à RÉDIGER AUTOMATIQUEMENT la description du soin.
 
+import { descriptionZones, structureZones, zonesIncompletes } from './zonesSoin.js'
+
 export const CATALOGUE = {
   Effleurage: ['général', 'en cercles, mains juxtaposées', 'mains alternées', 'en cercles, mains superposées', 'en aller-retour',
     'en éventail', 'en ailes de papillon', 'en 8', 'des PV à la paume', 'des interosseux', 'des malléoles en cercle'],
@@ -44,6 +46,7 @@ function phrase(categorie, d = {}) {
 
 // Ce qui manque pour qu'une catégorie cochée soit bien décrite
 export function categoriesIncompletes(s) {
+  if (s.zones?.length) return zonesIncompletes(s) // nouvelles notes : par zone
   const manque = []
   for (const position of ['procubitus', 'decubitus'])
     for (const cat of s.manoeuvres?.[position] || []) {
@@ -60,6 +63,7 @@ export function categoriesIncompletes(s) {
 // Retourne des sections : [{ titre: 'Procubitus', lignes: [{ quoi: 'Effleurages', comment: 'général · en éventail',
 //   ou: 'dos, trapèzes supérieurs', cote: 'bilatéral' }] }, …]
 export function structureSoin(s) {
+  if (s.zones?.length) return structureZones(s) // nouvelles notes : par zone, en ordre chronologique
   const sections = []
   for (const position of ['procubitus', 'decubitus']) {
     const cats = s.manoeuvres?.[position] || []
@@ -89,6 +93,7 @@ export function structureSoin(s) {
 
 // ---------- LA description du soin, rédigée automatiquement (texte suivi) ----------
 export function descriptionSoin(s) {
+  if (s.zones?.length) return descriptionZones(s)
   const paragraphes = []
   for (const position of ['procubitus', 'decubitus']) {
     const cats = s.manoeuvres?.[position] || []

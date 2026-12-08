@@ -14,6 +14,8 @@ import Puces from '../composants/Puces.jsx'
 import { HUILES_ESSENTIELLES, avertissementsHE } from '../donnees/huilesEssentielles.js'
 import { CATALOGUE, COTES, REGIONS, descriptionSoin, structureSoin } from '../donnees/manoeuvres.js'
 import TableauSoin from '../composants/TableauSoin.jsx'
+import EditeurZone from '../composants/EditeurZone.jsx'
+import { nouvelleZone, outilsDesZones, zonesInitiales } from '../donnees/zonesSoin.js'
 
 const NOMS_ETAPES = ['Avant', 'Dictée', 'Soins', 'Après', 'Valider']
 
@@ -26,7 +28,8 @@ const SEANCE_VIDE = {
   tensions: { zonePrioritaire: '', depuis: '', moment: null, commentArrive: '', mouvements: '', zonesConnexes: ['', '', ''] },
   dictee: '',
   // L'AMS commence toujours par la routine du grand dos (activer le parasympathique)
-  manoeuvres: { procubitus: ['Routine du grand dos'], decubitus: [] },
+  manoeuvres: { procubitus: [], decubitus: [] }, // (anciennes notes seulement)
+  zones: null, // le soin par zone, en ordre chronologique (créé à l'étape Soins)
   detail: { procubitus: {}, decubitus: {} }, // par catégorie : manœuvres, régions, côté (cases à cocher)
   outils: [],
   huilesEssentielles: [],
@@ -104,9 +107,26 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
   }
 
   const alertes = calculerAlertes(client)
-  const conflits = conflitsOutils(client, s.outils)
+  // Les anciennes notes (avant les zones) gardent l'ancien écran; toutes les nouvelles sont par zone
+  const ancienFormat = !s.zones && (s.manoeuvres.procubitus.length + s.manoeuvres.decubitus.length + s.outils.length > 0)
+  const outilsEffectifs = s.zones ? outilsDesZones(s.zones) : s.outils
+  const conflits = conflitsOutils(client, outilsEffectifs)
   const manque = manquantsPourValider(s)
-  const nomsOutils = s.outils.map((o) => o.nom)
+  const nomsOutils = outilsEffectifs.map((o) => o.nom)
+  const zones = s.zones ?? []
+  const majZone = (i, z) => maj({ zones: zones.map((x, j) => (j === i ? z : x)) })
+  const deplacerZone = (i, d) => {
+    const l = [...zones]
+    ;[l[i], l[i + d]] = [l[i + d], l[i]]
+    maj({ zones: l })
+  }
+  function allerA(n) {
+    // En arrivant aux Soins, on prépare les zones à partir de ce qui a été noté avant la séance
+    if (n === 3 && !s.zones && !ancienFormat) maj({ zones: zonesInitiales(s) })
+    setErreur('')
+    setEtape(n)
+    window.scrollTo(0, 0)
+  }
 
   // Anciennes notes : description écrite à la main (avant le détail par cases à cocher)
   const descriptions = s.descriptions ?? { procubitus: {}, decubitus: {} }
@@ -160,6 +180,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
       // eslint-disable-next-line no-unused-vars
       const { id: _id, version, enregistreLe, ...contenu } = s
       contenu.statut = valider ? 'validee' : 'brouillon'
+      if (s.zones) contenu.outils = outilsDesZones(s.zones) // pour les alertes et l'historique
       contenu.descriptionSoin = descriptionSoin(s) // la description rédigée automatiquement
       contenu.soinStructure = structureSoin(s) // la même, en tableau (figée à l'enregistrement)
       if (valider && !contenu.valideeLe) contenu.valideeLe = new Date().toISOString()
@@ -201,7 +222,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
 
       <div className="progression" aria-label={`Étape ${etape} sur 5`}>
         {NOMS_ETAPES.map((nom, i) => (
-          <button key={nom} className={'pas' + (i + 1 <= etape ? ' fait' : '')} onClick={() => setEtape(i + 1)}>
+          <button key={nom} className={'pas' + (i + 1 <= etape ? ' fait' : '')} onClick={() => allerA(i + 1)}>
             <span className="trait" />
             <span className="nom-pas">{nom}</span>
           </button>
@@ -260,7 +281,43 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
           </section>
         )}
 
-        {etape === 3 && (
+        {etape === 3 && !ancienFormat && (
+          <>
+            <p className="info centre">Ajoute les zones <strong>dans l'ordre</strong> où tu les as travaillées. Flèches ↑ ↓ pour changer l'ordre.</p>
+            {zones.map((z, i) => (
+              <EditeurZone key={z.id} zone={z} numero={i + 1} total={zones.length}
+                listesPerso={reglages.manoeuvresDetailPerso} outilsDispo={[...OUTILS, ...reglages.outilsPerso]}
+                surChangement={(nz) => majZone(i, nz)} surMonter={() => deplacerZone(i, -1)} surDescendre={() => deplacerZone(i, 1)}
+                surRetirer={() => maj({ zones: zones.filter((_, j) => j !== i) })}
+                surAjoutManoeuvre={(cat, v) => ajouterAListeParCle('manoeuvresDetailPerso', cat, v)}
+                surAjoutOutil={(v) => ajouterAListe('outilsPerso', v)} />
+            ))}
+            <div className="ajout-zones">
+              <button className="puce ajout" onClick={() => maj({ zones: [...zones, nouvelleZone('prioritaire', s.tensions?.zonePrioritaire || '')] })}>+ Zone prioritaire</button>
+              <button className="puce ajout" onClick={() => maj({ zones: [...zones, nouvelleZone('connexe')] })}>+ Zone connexe</button>
+              <button className="puce ajout" onClick={() => maj({ zones: [...zones, nouvelleZone('autre')] })}>+ Autre zone</button>
+              {!zones.some((z) => z.type === 'grandDos') && (
+                <button className="puce ajout" onClick={() => maj({ zones: [nouvelleZone('grandDos', 'dos'), ...zones] })}>+ Grand dos</button>
+              )}
+            </div>
+            {conflits.map((t) => <p key={t} className="alerte rouge">⚠️ {t}</p>)}
+            {nomsOutils.includes('Huile essentielle') && (
+              <section className="carte">
+                <h2>Quelles huiles essentielles?</h2>
+                <Puces choix={[...new Set([...HUILES_ESSENTIELLES.map((h) => h.nom), ...reglages.huilesEssentiellesConnues])]} choisis={s.huilesEssentielles}
+                  surChangement={(l) => maj({ huilesEssentielles: l })} texteAjout="+ Autre HE" />
+                {avertissementsHE(s.huilesEssentielles).map((t) => <p key={t} className="alerte jaune">⚠️ {t}</p>)}
+              </section>
+            )}
+            <section className="carte">
+              <h2>Huiles et produits</h2>
+              <p className="info">Note chaque produit utilisé (pour retracer une réaction).</p>
+              <Puces choix={reglages.produitsConnus} choisis={s.produits} surChangement={(l) => maj({ produits: l })} texteAjout="+ Produit" />
+            </section>
+          </>
+        )}
+
+        {etape === 3 && ancienFormat && (
           <>
             <section className="carte">
               <h2>Manœuvres</h2>
@@ -364,8 +421,8 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
         <p className="message" role="alert">{erreur}</p>
 
         <div className="navigation">
-          {etape > 1 && <button className="gros-bouton secondaire" onClick={() => { setErreur(''); setEtape(etape - 1); window.scrollTo(0, 0) }}>← Retour</button>}
-          {etape < 5 && <button className="gros-bouton principal" onClick={() => { setErreur(''); setEtape(etape + 1); window.scrollTo(0, 0) }}>Suivant →</button>}
+          {etape > 1 && <button className="gros-bouton secondaire" onClick={() => allerA(etape - 1)}>← Retour</button>}
+          {etape < 5 && <button className="gros-bouton principal" onClick={() => allerA(etape + 1)}>Suivant →</button>}
         </div>
         {etape === 5 && (
           <div className="navigation">

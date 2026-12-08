@@ -430,3 +430,19 @@ p.alerte { margin: 0; font-weight: 700; }
 .soin-comment { color: var(--texte); }
 .soin-ou { font-size: 0.85rem; color: var(--gris); }
 .tuile .valeur.petite { font-size: 0.85rem; line-height: 1.3; }
+
+/* Soin par zone (ordre chronologique) */
+.carte.zone { border-left: 6px solid var(--marine-pale); }
+.carte.zone-grandDos { border-left-color: #8fb3e8; }
+.carte.zone-prioritaire { border-left-color: #d9730d; }
+.carte.zone-connexe { border-left-color: #c9a400; }
+.entete-zone { display: flex; align-items: center; gap: 10px; }
+.numero-zone { width: 32px; height: 32px; border-radius: 50%; background: var(--marine); color: white; display: grid; place-items: center; font-weight: 700; flex: none; }
+.type-zone { font-weight: 700; color: var(--marine); flex: 1; }
+.actions-zone { display: flex; gap: 6px; }
+.actions-zone button { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--marine-pale); background: white; color: var(--marine); font-size: 1rem; }
+.actions-zone button:disabled { opacity: 0.3; }
+.separateur { width: 1px; background: var(--marine-pale); margin: 0 4px; }
+.ajout-zones { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+.soin-titre { text-transform: none; letter-spacing: 0; font-size: 0.95rem; color: var(--marine); border-left: 4px solid var(--marine); padding-left: 8px; }

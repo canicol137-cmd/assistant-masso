@@ -92,7 +92,7 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
           <TableauSoin sections={s.soinStructure ?? structureSoin(s)} />
         </section>
 
-        <section className="carte">
+        {[s.constatations, s.commentaireClient, s.conseils?.length, s.prochainRdv?.quand, s.prochainRdv?.quoi, s.reference?.vers, s.aSeRappeler].some(Boolean) && <section className="carte">
           <p className="etiquette">— Après le soin —</p>
           <dl className="resume">
             <Ligne libelle="Constatations" valeur={s.constatations} />
@@ -102,7 +102,7 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
             <Ligne libelle="Référence" valeur={s.reference.vers && [s.reference.vers, s.reference.raison].filter(Boolean).join(' — ')} />
             <Ligne libelle="💬 À se rappeler" valeur={s.aSeRappeler} />
           </dl>
-        </section>
+        </section>}
 
         {s.dictee?.trim() && (
           <section className="carte">

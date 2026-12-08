@@ -119,9 +119,11 @@ async function creerDocument(titre, client, reglages) {
     // Le soin en tableau : sous-titre (PROCUBITUS…), puis catégorie en gras | manœuvres + « Où : … »
     tableauSoin(sections) {
       for (const sec of sections) {
-        place(12)
-        doc.setFont('helvetica', 'bold').setFontSize(8.5).setTextColor(...GRIS).text(propre(sec.titre).toUpperCase(), MARGE, y)
-        y += 4
+        place(14)
+        // Titre de zone bien visible : petite barre bleue + texte en gras
+        doc.setFillColor(...MARINE).rect(MARGE, y - 3.3, 1.2, 4.4, 'F')
+        doc.setFont('helvetica', 'bold').setFontSize(9.5).setTextColor(...MARINE).text(propre(sec.titre), MARGE + 3, y)
+        y += 6.5
         for (const l of sec.lignes) {
           doc.setFont('helvetica', 'normal').setFontSize(9.5)
           const comment = l.comment ? doc.splitTextToSize(propre(l.comment), LARGEUR - 50) : []
@@ -195,7 +197,8 @@ export async function pdfSeance(client, s, reglages) {
   e.ligneSi('Zones connexes', (t.zonesConnexes || []).filter(Boolean))
   e.section('Le soin')
   e.tableauSoin(s.soinStructure ?? structureSoin(s))
-  e.section('Après le soin')
+  const apres = [s.constatations, s.commentaireClient, s.conseils?.length, s.prochainRdv?.quand, s.prochainRdv?.quoi, s.reference?.vers]
+  if (apres.some(Boolean)) e.section('Après le soin')
   e.ligneSi('Constatations', s.constatations)
   e.ligneSi('Commentaire du client', s.commentaireClient)
   e.ligneSi('Conseils', s.conseils)

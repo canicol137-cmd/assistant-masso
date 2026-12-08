@@ -21,7 +21,7 @@ export function manquantsPourValider(s) {
   if (!s.date) manque.push('la date')
   if (!s.raison) manque.push('le motif (Détente ou Tensions musculaires)')
   if (!s.duree) manque.push('la durée')
-  const soins = (s.manoeuvres?.procubitus?.length || 0) + (s.manoeuvres?.decubitus?.length || 0) + (s.outils?.length || 0)
+  const soins = (s.zones?.length || 0) + (s.manoeuvres?.procubitus?.length || 0) + (s.manoeuvres?.decubitus?.length || 0) + (s.outils?.length || 0)
   if (soins === 0) manque.push('la nature des soins (au moins une manœuvre ou un outil)')
   const incompletes = categoriesIncompletes(s)
   if (incompletes.length) manque.push('le détail des manœuvres — ' + incompletes.join('; '))
