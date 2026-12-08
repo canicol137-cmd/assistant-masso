@@ -108,3 +108,44 @@ export async function reconnecter(courriel, phrase) {
   if (!(await memeCle(cle))) throw new Error("Ce compte ne correspond pas aux données de cet appareil.")
   marquerActive(courriel.trim())
 }
+
+// ---------- PHRASE SECRÈTE OUBLIÉE : en choisir une nouvelle ----------
+// À faire sur un appareil DÉJÀ déverrouillé par ton NIP (la clé de données est en mémoire).
+// 1) le mot de passe de connexion devient celui de la nouvelle phrase;
+// 2) la clé de données est re-scellée avec la nouvelle phrase (la clé elle-même ne change pas).
+export async function changerPhrase(nouvellePhrase) {
+  const courriel = courrielSynchro()
+  if (!courriel) throw new Error("La synchronisation n'est pas active sur cet appareil.")
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) {
+    const e = new Error('Cet appareil a perdu sa connexion en ligne : rétablis-la d\'abord avec le courriel de récupération.')
+    e.sansSession = true
+    throw e
+  }
+  // 0) On vérifie D'ABORD qu'on a le droit de modifier le coffre (script n° 3), pour ne rien changer à moitié
+  const { data: actuel, error: e0 } = await supabase.from('coffre').select('iv, enveloppe').maybeSingle()
+  if (e0 || !actuel) throw new Error(e0 ? erreurLisible(e0) : 'Coffre en ligne introuvable.')
+  const { error: eTest } = await supabase.from('coffre').update(actuel).eq('user_id', session.user.id)
+  if (eTest) throw new Error("Il manque le script n° 3 dans Supabase. Colle-le, puis recommence (rien n'a été changé).")
+
+  const { cleScellage, motDePasse } = await deriverDepuisPhrase(courriel, nouvellePhrase)
+  const { error } = await supabase.auth.updateUser({ password: motDePasse })
+  if (error && !String(error.message).toLowerCase().includes('different from the old')) {
+    const e = new Error(String(error.message).toLowerCase().includes('reauth')
+      ? 'Par sécurité, Supabase demande une connexion récente : utilise le courriel de récupération ci-dessous.'
+      : erreurLisible(error))
+    e.sansSession = true
+    throw e
+  }
+  const { error: e2 } = await supabase.from('coffre').update(await sceller(cleScellage)).eq('user_id', session.user.id)
+  if (e2) throw new Error(`Le coffre n'a pas pu être re-scellé (${erreurLisible(e2)}). Recommence : ta nouvelle phrase sera appliquée.`)
+}
+
+// Envoie un courriel « réinitialiser » : en cliquant le lien SUR CET APPAREIL, la connexion
+// en ligne est rétablie; ensuite, tu peux choisir ta nouvelle phrase.
+export async function envoyerCourrielRecuperation() {
+  const courriel = courrielSynchro()
+  const { error } = await supabase.auth.resetPasswordForEmail(courriel, { redirectTo: 'https://canicol137-cmd.github.io/assistant-masso/' })
+  if (error) throw new Error(erreurLisible(error))
+  return courriel
+}

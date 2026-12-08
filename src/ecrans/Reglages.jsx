@@ -5,7 +5,7 @@ import { demarrerSession } from '../securite/session.js'
 import { enregistrerReglages, lireReglages } from '../donnees/reglages.js'
 import { enCents, versChamp } from '../outils/argent.js'
 
-export default function Reglages({ surRetour }) {
+export default function Reglages({ surRetour, surChangerPhrase }) {
   const [delai, setDelai] = useState(delaiVerrouillageMinutes())
   const [tarif, setTarif] = useState('')
   const [pctFrais, setPctFrais] = useState('')
@@ -88,6 +88,12 @@ export default function Reglages({ surRetour }) {
           <p className="info">Ce % est une estimation prudente, à valider avec un comptable (il dépend aussi de ton revenu d'entraîneur).</p>
           <button className="gros-bouton principal" onClick={enregistrerFinances}>Enregistrer</button>
           {message && <p className="info">{message}</p>}
+        </section>
+
+        <section className="carte">
+          <h2>Synchronisation</h2>
+          <p className="info">Phrase secrète oubliée ou à remplacer? Fais-le depuis un appareil déjà déverrouillé (ton PC, par exemple).</p>
+          <button className="gros-bouton secondaire" onClick={surChangerPhrase}>🔑 Changer ma phrase secrète</button>
         </section>
 
         <section className="carte">
