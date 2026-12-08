@@ -18,6 +18,8 @@ import FicheClient from './ecrans/FicheClient.jsx'
 import SignerConsentement from './ecrans/SignerConsentement.jsx'
 import AssistantSeance from './ecrans/AssistantSeance.jsx'
 import DetailSeance from './ecrans/DetailSeance.jsx'
+import EnvoyerQuestionnaire from './ecrans/EnvoyerQuestionnaire.jsx'
+import ImporterQuestionnaire from './ecrans/ImporterQuestionnaire.jsx'
 import ListeRevenus from './ecrans/ListeRevenus.jsx'
 import DetailRevenu from './ecrans/DetailRevenu.jsx'
 import { delaiVerrouillageMinutes } from './parametres.js'
@@ -138,13 +140,17 @@ export default function App() {
     )
   else if (ecran.nom === 'synchro') contenu = <ActiverSynchro surTermine={() => changerPile([ACCUEIL])} surQuitter={retour} />
   else if (ecran.nom === 'reglages') contenu = <Reglages surRetour={retour} />
+  else if (ecran.nom === 'envoyerQuestionnaire')
+    contenu = <EnvoyerQuestionnaire client={ecran.client} clientId={ecran.clientId} surRetour={retour} />
+  else if (ecran.nom === 'importerQuestionnaire')
+    contenu = <ImporterQuestionnaire surRetour={retour} surOuvrirClient={(id) => { changerPile([ACCUEIL]); naviguer({ nom: 'ficheClient', id }) }} />
   else if (ecran.nom === 'clients')
-    contenu = <ListeClients surOuvrir={(id) => naviguer({ nom: 'ficheClient', id })} surNouveau={() => naviguer({ nom: 'client' })} surRetour={retour} />
+    contenu = <ListeClients surOuvrir={(id) => naviguer({ nom: 'ficheClient', id })} surNouveau={() => naviguer({ nom: 'client' })} surEnvoyer={() => naviguer({ nom: 'envoyerQuestionnaire' })} surRetour={retour} />
   else if (ecran.nom === 'client')
     contenu = <AssistantClient key={ecran.id ?? 'nouveau'} id={ecran.id} initial={ecran.initial} surTermine={retour} surQuitter={retour} />
   else if (ecran.nom === 'ficheClient')
     contenu = (
-      <FicheClient id={ecran.id} surRetour={retour} surMettreAJour={(initial) => naviguer({ nom: 'client', id: ecran.id, initial })}
+      <FicheClient id={ecran.id} surRetour={retour} surEnvoyerQuestionnaire={(client) => naviguer({ nom: 'envoyerQuestionnaire', client, clientId: ecran.id })} surMettreAJour={(initial) => naviguer({ nom: 'client', id: ecran.id, initial })}
         surSigner={(type, indexTiers) => naviguer({ nom: 'consentement', id: ecran.id, type, indexTiers })}
         surNouvelleSeance={() => naviguer({ nom: 'seance', clientId: ecran.id })}
         surOuvrirSeance={(idSeance) => naviguer({ nom: 'detailSeance', id: idSeance, clientId: ecran.id })} />

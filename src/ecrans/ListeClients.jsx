@@ -7,7 +7,7 @@ import { age } from '../donnees/questionnaire.js'
 // Enlève accents et majuscules pour chercher plus facilement (« Élise » = « elise »)
 const simplifier = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-export default function ListeClients({ surOuvrir, surNouveau, surRetour }) {
+export default function ListeClients({ surOuvrir, surNouveau, surEnvoyer, surRetour }) {
   const [clients, setClients] = useState(null)
   const [recherche, setRecherche] = useState('')
 
@@ -25,7 +25,10 @@ export default function ListeClients({ surOuvrir, surNouveau, surRetour }) {
       </header>
 
       <main className="contenu pile-cartes">
-        <button className="gros-bouton principal" onClick={surNouveau}>+ Nouveau client</button>
+        <div className="navigation">
+          <button className="gros-bouton principal" onClick={surNouveau}>+ Nouveau client</button>
+          <button className="gros-bouton secondaire" onClick={surEnvoyer}>📨 Envoyer un questionnaire</button>
+        </div>
         {clients?.length > 0 && (
           <label className="champ">
             <input type="search" placeholder="🔎 Chercher un client" value={recherche} onChange={(e) => setRecherche(e.target.value)} />

@@ -11,7 +11,7 @@ import { lireReglages } from '../donnees/reglages.js'
 const ouiNon = (v) => (v === true ? 'Oui' : v === false ? 'Non' : '—')
 const dateFr = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : '—')
 
-export default function FicheClient({ id, surMettreAJour, surSigner, surNouvelleSeance, surOuvrirSeance, surRetour }) {
+export default function FicheClient({ id, surEnvoyerQuestionnaire, surMettreAJour, surSigner, surNouvelleSeance, surOuvrirSeance, surRetour }) {
   const [versions, setVersions] = useState(null)
   const [voirSante, setVoirSante] = useState(false)
   const [pdfOuvert, setPdfOuvert] = useState(null) // PDF affiché dans la visionneuse
@@ -152,7 +152,10 @@ export default function FicheClient({ id, surMettreAJour, surSigner, surNouvelle
           <button className="gros-bouton secondaire" onClick={() => surSigner('tiers')}>+ Transmission à un tiers</button>
         </section>
 
-        <button className="gros-bouton secondaire" onClick={() => surMettreAJour(c)}>✏️ Mettre à jour le dossier</button>
+        <div className="navigation">
+          <button className="gros-bouton secondaire" onClick={() => surMettreAJour(c)}>✏️ Mettre à jour le dossier</button>
+          <button className="gros-bouton secondaire" onClick={() => surEnvoyerQuestionnaire(c)}>📨 Envoyer le questionnaire</button>
+        </div>
 
         {versions.length > 1 && (
           <section className="carte historique">

@@ -5,12 +5,22 @@ import { listerDepenses } from './donnees/depenses.js'
 import { listerRevenus } from './donnees/revenus.js'
 import { lireReglages } from './donnees/reglages.js'
 import { toutesLesSeances } from './donnees/seances.js'
+import { nombreReponsesEnAttente } from './synchro/questionnaires.js'
 import { aujourdhui, enDollars } from './outils/argent.js'
 import { synchroniser, useEtatSynchro } from './synchro/synchroniser.js'
 
 // Choisit LE prochain petit pas. Priorité : argent à mettre de côté → reçu manquant
 // → premier revenu → première dépense → rien d'urgent.
-function prochainPas(depenses, revenus, seances) {
+function prochainPas(depenses, revenus, seances, recus) {
+  // 0. Un client a rempli son questionnaire en ligne
+  if (recus > 0)
+    return {
+      emoji: '📥',
+      titre: recus > 1 ? `${recus} questionnaires reçus` : 'Nouveau questionnaire reçu',
+      texte: 'Vérifie-le : le dossier se crée en un toucher.',
+      bouton: 'Voir',
+      action: { nom: 'importerQuestionnaire' },
+    }
   // 1. Une note de séance pas encore validée (dossier RMPQ à compléter)
   const brouillon = seances.filter((s) => s.statut !== 'validee').sort((a, b) => a.date.localeCompare(b.date))[0]
   if (brouillon)
@@ -77,6 +87,7 @@ export default function Accueil({ naviguer, surVerrouiller }) {
   const [depenses, setDepenses] = useState(null)
   const [revenus, setRevenus] = useState(null)
   const [seances, setSeances] = useState(null)
+  const [recus, setRecus] = useState(0) // questionnaires reçus en ligne
   const [objectif, setObjectif] = useState(5)
   const synchro = useEtatSynchro()
 
@@ -85,11 +96,12 @@ export default function Accueil({ naviguer, surVerrouiller }) {
     listerDepenses().then(setDepenses)
     listerRevenus().then(setRevenus)
     toutesLesSeances().then(setSeances)
+    nombreReponsesEnAttente().then(setRecus).catch(() => setRecus(0))
     lireReglages().then((r) => setObjectif(r.objectifClientsSemaine))
   }, [synchro.recus])
 
   const pret = depenses && revenus && seances
-  const pas = pret ? prochainPas(depenses, revenus, seances) : null
+  const pas = pret ? prochainPas(depenses, revenus, seances, recus) : null
 
   // Tableau de bord
   const mois = aujourdhui().slice(0, 7)
