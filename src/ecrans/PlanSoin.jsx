@@ -5,6 +5,7 @@ import { historiqueClient, mettreAJourClient } from '../donnees/clients.js'
 import { seancesDuClient } from '../donnees/seances.js'
 import { demanderIA, donneesSeance, portraitClient } from '../synchro/ia.js'
 import { formaterCout } from '../donnees/usageIA.js'
+import CoutEstime from '../composants/CoutEstime.jsx'
 
 function Liste({ titre, items }) {
   if (!items?.length) return null
@@ -69,6 +70,7 @@ export default function PlanSoin({ id, surRetour }) {
           <button className="gros-bouton principal" disabled={etat === 'en-cours'} onClick={proposer}>
             {etat === 'en-cours' ? 'Réflexion…' : plan ? '✨ Proposer un nouveau plan' : '✨ Proposer un plan de soin'}
           </button>
+          <CoutEstime tache="plan" />
           {message && <p className={etat === 'erreur' ? 'message' : 'cout-ia'}>{message}</p>}
         </section>
 

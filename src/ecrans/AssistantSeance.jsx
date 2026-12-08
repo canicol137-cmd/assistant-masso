@@ -17,6 +17,7 @@ import TableauSoin from '../composants/TableauSoin.jsx'
 import { anonymiser, demanderIA, donneesSeance, portraitClient } from '../synchro/ia.js'
 import { formaterCout } from '../donnees/usageIA.js'
 import EditeurZone from '../composants/EditeurZone.jsx'
+import CoutEstime from '../composants/CoutEstime.jsx'
 import { TYPES_ZONE, nouvelleZone, outilsDesZones, zonesInitiales } from '../donnees/zonesSoin.js'
 
 const NOMS_ETAPES = ['Avant', 'Dictée', 'Soins', 'Après', 'Valider']
@@ -353,6 +354,9 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
                 {remplissage.etat === 'en-cours' ? 'Lecture de ta dictée…' : '✨ Remplir les cases à partir de ma dictée'}
               </button>
             )}
+            {initial?.statut !== 'validee' && (
+              <CoutEstime tache="cases" />
+            )}
             {remplissage.etat === 'erreur' && <p className="message">{remplissage.message}</p>}
           </section>
         )}
@@ -478,6 +482,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
             <button className="gros-bouton principal" disabled={ia.etat === 'en-cours'} onClick={rediger}>
               {ia.etat === 'en-cours' ? 'Rédaction…' : s.noteIA ? '✨ Rédiger à nouveau' : "✨ Rédiger avec l'IA"}
             </button>
+            <CoutEstime tache="note" />
             {ia.message && <p className={ia.etat === 'erreur' ? 'message' : 'cout-ia'}>{ia.message}</p>}
             {ia.question && <p className="alerte jaune">❓ {ia.question}</p>}
             {ia.reference && <p className="alerte orange">↪️ Référence suggérée : {ia.reference}</p>}

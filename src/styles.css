@@ -481,4 +481,5 @@ p.alerte { margin: 0; font-weight: 700; }
 .carte-ia { border: 2px solid #c9d7f2; background: #fbfcff; }
 .carte-ia textarea { font: inherit; font-size: 0.95rem; line-height: 1.5; padding: 12px; border: 1.5px solid #cfd8ea; border-radius: 14px; }
 
+.cout-estime { margin: 6px 0 0; text-align: center; color: var(--gris, #5a6582); font-size: 0.85rem; }
 .cout-ia { margin: 0; padding: 10px 14px; border-radius: 12px; background: #e8f5ec; color: #1d7a3d; font-weight: 700; font-size: 0.95rem; }

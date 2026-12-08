@@ -32,3 +32,16 @@ export function formaterCout(cents) {
   if (cents < 100) return `${cents.toFixed(2).replace('.', ',')} ¢`
   return `${(cents / 100).toFixed(2).replace('.', ',')} $`
 }
+
+// Coût ESTIMÉ d'une demande, AVANT de toucher le bouton :
+// la moyenne de tes 10 dernières demandes du même type; sinon une estimation selon la taille habituelle.
+const TAILLE_HABITUELLE = { // jetons envoyés / reçus
+  brief: [4000, 700], cases: [5000, 1200], conseils: [3500, 400], note: [4500, 1200], plan: [4500, 900], renseigner: [3200, 700],
+}
+export async function estimerCout(tache, prix) {
+  const passees = (await dernieresVersions(TYPE)).filter((u) => u.tache === tache && u.coutCents > 0)
+    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10)
+  if (passees.length) return { cents: passees.reduce((s, u) => s + u.coutCents, 0) / passees.length, nombre: passees.length }
+  const [entree, sortie] = TAILLE_HABITUELLE[tache] ?? [4000, 1000]
+  return { cents: ((entree * prix.entree + sortie * prix.sortie) / 1e6) * 100, nombre: 0 }
+}

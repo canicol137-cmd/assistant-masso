@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { demanderIA, donneesSeance, portraitClient } from '../synchro/ia.js'
 import { formaterCout } from '../donnees/usageIA.js'
+import CoutEstime from './CoutEstime.jsx'
 
 function Liste({ titre, items }) {
   if (!items?.length) return null
@@ -44,7 +45,9 @@ export default function BriefSeance({ client, seances }) {
         <button className="gros-bouton principal" disabled={etat === 'en-cours'} onClick={preparer}>
           {etat === 'en-cours' ? 'Préparation du brief…' : '⚡ Brief avant la séance'}
         </button>
-      ) : (
+      ) : null}
+      {!brief && <CoutEstime tache="brief" />}
+      {!brief ? null : (
         <>
           <p className="etiquette">— ⚡ Brief avant la séance —</p>
           <p>{brief.resume}</p>

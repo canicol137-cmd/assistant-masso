@@ -4,6 +4,7 @@
 import { useState } from 'react'
 import { demanderIA } from '../synchro/ia.js'
 import { formaterCout } from '../donnees/usageIA.js'
+import CoutEstime from '../composants/CoutEstime.jsx'
 
 export default function MeRenseigner({ surRetour }) {
   const [question, setQuestion] = useState('')
@@ -43,6 +44,7 @@ export default function MeRenseigner({ surRetour }) {
           </label>
           <p className="info">⚠️ N'écris pas le nom du client. Seule cette question est envoyée.</p>
           <button className="gros-bouton principal" disabled={etat === 'en-cours'} onClick={chercher}>{etat === 'en-cours' ? 'Recherche…' : 'Me renseigner'}</button>
+          <CoutEstime tache="renseigner" />
           {message && <p className="message">{message}</p>}
         </section>
 

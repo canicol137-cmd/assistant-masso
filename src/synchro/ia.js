@@ -8,7 +8,7 @@ import { structureSoin } from '../donnees/manoeuvres.js'
 import { noterUsage } from '../donnees/usageIA.js'
 
 // Prix du modèle (Claude Haiku 5.5, $ US par million de jetons) — pour t'afficher le coût réel
-const PRIX = { entree: 0.1, sortie: 0.5 }
+export const PRIX = { entree: 0.1, sortie: 0.5 }
 export const coutEnCents = (usage) =>
   usage ? ((usage.input_tokens * PRIX.entree + usage.output_tokens * PRIX.sortie) / 1e6) * 100 : 0
 

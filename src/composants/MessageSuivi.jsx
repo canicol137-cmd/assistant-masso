@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { demanderIA, donneesSeance } from '../synchro/ia.js'
 import { formaterCout } from '../donnees/usageIA.js'
 import { lireReglages } from '../donnees/reglages.js'
+import CoutEstime from './CoutEstime.jsx'
 
 const SUJET = 'Suivi de votre séance de massothérapie'
 
@@ -47,7 +48,9 @@ export default function MessageSuivi({ client, seance }) {
         <button className="gros-bouton principal" disabled={etat === 'en-cours'} onClick={rediger}>
           {etat === 'en-cours' ? 'Rédaction…' : '💬 Message de suivi au client'}
         </button>
-      ) : (
+      ) : null}
+      {!message && <CoutEstime tache="conseils" />}
+      {!message ? null : (
         <>
           <h2>💬 Message de suivi</h2>
           <textarea className="zone-dictee" rows={10} value={message} onChange={(e) => setMessage(e.target.value)} />
@@ -59,6 +62,7 @@ export default function MessageSuivi({ client, seance }) {
                   href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(courriel)}&su=${encodeURIComponent(SUJET)}&body=${corps}`}>✉️ Envoyer avec Gmail</a>)}
             <button className="gros-bouton secondaire" onClick={copier}>{copie ? '✓ Copié!' : '📋 Copier le message'}</button>
             <button className="lien centre" onClick={rediger} disabled={etat === 'en-cours'}>↻ Rédiger un autre message</button>
+            <CoutEstime tache="conseils" />
           </div>
           {client.consentCourriel === false && <p className="info">Ce client a refusé les courriels : texto ou copier seulement.</p>}
         </>
