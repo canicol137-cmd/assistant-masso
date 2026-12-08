@@ -197,6 +197,10 @@ export async function pdfSeance(client, s, reglages) {
   e.ligneSi("Comment c'est arrivé", t.commentArrive)
   e.ligneSi('Mouvements', t.mouvements)
   e.ligneSi('Zones connexes', (t.zonesConnexes || []).filter(Boolean))
+  if (s.noteIA?.abregee) {
+    e.section('Note (abrégée)')
+    e.paragraphe(s.noteIA.abregee)
+  }
   e.section('Le soin')
   e.tableauSoin(s.soinStructure ?? structureSoin(s))
   const apres = [s.constatations, s.commentaireClient, s.conseils?.length, s.prochainRdv?.quand, s.prochainRdv?.quoi, s.reference?.vers]

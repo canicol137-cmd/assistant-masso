@@ -1,0 +1,120 @@
+// =====================================================================
+// Assistant Masso — intermédiaire sécurisé vers l'API Claude (Supabase Edge Function)
+// • La clé API Anthropic est un SECRET de Supabase (ANTHROPIC_API_KEY) : jamais dans l'app.
+// • Seul TOI (connecté à ton compte) peux l'appeler.
+// • L'app n'envoie AUCUN nom, adresse, téléphone, courriel ni date de naissance :
+//   seulement un code client, l'âge et le contenu clinique nécessaire.
+// À coller dans Supabase → Edge Functions → Deploy a new function → Via Editor,
+// nom de la fonction : assistant-ia
+// =====================================================================
+import Anthropic from "npm:@anthropic-ai/sdk";
+import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
+import { z } from "npm:zod";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+// Le modèle le plus économique qui écrit bien (cahier de charges : viser < 5 $/mois)
+const MODELE = "claude-haiku-5-5";
+const client = new Anthropic(); // lit ANTHROPIC_API_KEY (secret Supabase)
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (donnees: unknown, statut = 200) =>
+  new Response(JSON.stringify(donnees), { status: statut, headers: { ...CORS, "Content-Type": "application/json" } });
+
+// ---------- Règles communes (REFERENCES_assistant_masso.md, sections 2.4, 3.4 à 3.6, 4.1) ----------
+const REGLES = `Tu aides un massothérapeute québécois (praticien niveau 1, Académie de massage scientifique, membre du RMPQ) à tenir ses dossiers. Tu écris en français du Québec.
+
+Règles absolues :
+- Langage d'OBSERVATION, jamais de diagnostic médical (ex. « contractures palpées au trapèze supérieur droit », jamais « tendinite »).
+- Vocabulaire : client (pas patient), problématique (pas pathologie), recommandation (pas prescription), détendre/améliorer (pas guérir/soigner), soin ou évaluation « en massothérapie », questionnaire de santé (pas bilan).
+- Jamais de conseil sur la médication; jamais de promesse de guérison; ne pas attribuer de bienfaits non fondés.
+- Champ d'activité du praticien niveau 1 : stress ponctuel, fatigue temporaire, tensions musculaires superficielles, courbatures. Si les informations décrivent autre chose, propose une RÉFÉRENCE (massothérapeute spécialisé, orthothérapeute, kinésithérapeute ou autre professionnel de la santé).
+- Nouvelle nomenclature anatomique (grand glutéal, fibula, patella, scapula, vertèbre thoracique, etc.).
+- N'invente RIEN : utilise seulement ce qui est fourni (dictée, cases cochées, scores). S'il manque une information importante, pose UNE seule question.
+- Pas de nom de personne dans tes textes : écris « le client » ou « la cliente ».
+
+Abréviations officielles AMS (pour les versions abrégées) :
+AMPL amplitude · ANT antérieur · POST-OP. après l'opération · A/N au niveau · ↑ augmentation · PRÉ-OP. avant l'opération · BCP beaucoup · CX ou CERV cervical · CH-CB cervicales hautes et basses · CE clinique-école · CONT contractures · CI contre-indication · C/D côté droit · C/G côté gauche · CP creux poplité · DELTO deltoïde · ↓ diminution · DLR douleur · ECM élongation cervicale manuelle · EVM élongation vertébrale manuelle · EV éversion · EXTN extension · EXT externe · FIB fibrose · FLEX flexion · FRICT friction · Gd grand dos · GLUT grand glutéal · GR.MUSC groupe musculaire · H.DORS haut dorsal · HE huile essentielle · INF inférieur · INT interne · INV inversion · LAT latéral · LOMB lombaire · MASS massage · MED médial · MI membre inférieur · MS membre supérieur · MOB mobilisation · – moins · MVT mouvement · MOY moyen · MUSC musculaire · Ø ne pas · HYDRO Orthocollator · PAC passif actif contrarié · PAT patella · PECT pectoraux · PI plan incliné · + plus · POST postérieur · QUAD quadriceps · REF référé/référence · ROT rotation · SPEC spécifique · SUP supérieur · TYP technique Yves Paré · TFL tenseur du fascia lata · TH thérapeute · TISS tissulaire · TX traitement · TRAP trapèze.`;
+
+// ---------- Tâche 1 : la note de séance ----------
+const FormatNote = z.object({
+  noteStructuree: z.string().describe("Note complète selon le plan de séance AMS, avec les intertitres AVANT, SOIN (par zone, dans l'ordre), APRÈS. Phrases courtes, lisibles par n'importe quel thérapeute."),
+  noteAbregee: z.string().describe("Même note, abrégée avec les abréviations officielles AMS, 3 à 8 lignes."),
+  aSeRappeler: z.string().describe("Éléments PERSONNELS que le client a racontés (voyage, famille, projets, événements) pour lui en reparler la prochaine fois. Rien de clinique. Chaîne vide s'il n'y a rien."),
+  question: z.string().describe("UNE question si une information importante manque pour le dossier, sinon chaîne vide."),
+  reference: z.string().describe("Si la situation dépasse le champ du praticien niveau 1 : vers qui référer et pourquoi (une phrase). Sinon chaîne vide."),
+});
+
+// ---------- Tâche 2 : le plan de soin (étape 7 du protocole MOST) ----------
+const FormatPlan = z.object({
+  typePlan: z.enum(["plan de soin", "plan préventif"]),
+  objectifs: z.array(z.string()).describe("Objectifs mesurables (ex. stress de 7/10 à 4/10 d'ici 3 séances)."),
+  frequence: z.string().describe("Fréquence proposée ET sa justification (ex. tensions persistantes : revoir dans environ 7 jours; détente préventive : aux changements de saison). Pas de rencontres inutiles."),
+  techniques: z.array(z.string()).describe("Manœuvres et outils prévus (dans le champ du niveau 1)."),
+  zonesAVerifier: z.array(z.string()).describe("Pistes de zones souvent sollicitées selon les loisirs/sports déclarés, à VÉRIFIER par la palpation (jamais un diagnostic). Liste vide si rien."),
+  conseilsMaison: z.array(z.string()),
+  reevaluation: z.string().describe("Critères de réévaluation ou de référence."),
+});
+
+// ---------- Tâche 3 : « Me renseigner » ----------
+const FormatInfo = z.object({
+  enBref: z.string().describe("Explication simple, 2 à 4 phrases."),
+  precautions: z.array(z.string()).describe("Précautions pour un soin de massothérapie de détente/tensions superficielles."),
+  contreIndications: z.array(z.string()).describe("Contre-indications complètes ou partielles connues pour le massage, s'il y a lieu."),
+  quandReferer: z.string(),
+  aVerifier: z.string().describe("Ce qui reste incertain et doit être vérifié (médecin du client, formation, sources officielles)."),
+});
+
+const TACHES: Record<string, { consigne: string; format: z.ZodTypeAny; max: number }> = {
+  note: {
+    consigne: "Rédige la note de séance à partir des données ci-dessous (dictée du massothérapeute + cases cochées). Le soin a été fait dans l'ordre des zones indiqué : respecte cet ordre.",
+    format: FormatNote, max: 6000,
+  },
+  plan: {
+    consigne: "Propose un plan de soin ou un plan préventif (étape 7 du protocole MOST) à partir du dossier pseudonymisé et de l'historique ci-dessous.",
+    format: FormatPlan, max: 4000,
+  },
+  renseigner: {
+    consigne: "Le massothérapeute veut se renseigner rapidement, pendant ou avant un soin, sur le sujet ci-dessous (maladie, médicament, chirurgie, condition, sport). Réponds pour ADAPTER UN SOIN DE MASSOTHÉRAPIE, sans diagnostic et sans conseil sur la médication. Reste prudent : en cas de doute, recommande de s'abstenir ou de référer.",
+    format: FormatInfo, max: 3000,
+  },
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    // 1) Seul un utilisateur connecté à TON projet peut appeler la fonction
+    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+    });
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return json({ erreur: "Non connecté." }, 401);
+
+    // 2) Demande valide et de taille raisonnable
+    const texte = await req.text();
+    if (texte.length > 60000) return json({ erreur: "Demande trop volumineuse." }, 413);
+    const { tache, donnees } = JSON.parse(texte);
+    const t = TACHES[tache];
+    if (!t) return json({ erreur: "Tâche inconnue." }, 400);
+
+    // 3) Appel à Claude, réponse structurée (JSON validé)
+    const reponse = await client.messages.parse({
+      model: MODELE,
+      max_tokens: t.max,
+      system: REGLES,
+      messages: [{ role: "user", content: `${t.consigne}\n\nDonnées :\n${JSON.stringify(donnees, null, 1)}` }],
+      output_config: { format: zodOutputFormat(t.format) },
+    });
+    if (reponse.stop_reason === "refusal") return json({ erreur: "L'IA a refusé cette demande." }, 422);
+    if (!reponse.parsed_output) return json({ erreur: "Réponse illisible, réessaie." }, 502);
+    return json({ resultat: reponse.parsed_output, usage: reponse.usage, modele: MODELE });
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError) return json({ erreur: "Clé API Anthropic invalide (secret ANTHROPIC_API_KEY)." }, 500);
+    if (e instanceof Anthropic.RateLimitError) return json({ erreur: "Trop de demandes, réessaie dans une minute." }, 429);
+    if (e instanceof Anthropic.APIError) return json({ erreur: `Erreur de l'API Claude (${e.status}).` }, 502);
+    return json({ erreur: "Erreur interne : " + (e instanceof Error ? e.message : String(e)) }, 500);
+  }
+});

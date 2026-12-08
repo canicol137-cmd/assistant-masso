@@ -22,6 +22,8 @@ import EnvoyerQuestionnaire from './ecrans/EnvoyerQuestionnaire.jsx'
 import ImporterQuestionnaire from './ecrans/ImporterQuestionnaire.jsx'
 import Reconnecter from './ecrans/Reconnecter.jsx'
 import ChangerPhrase from './ecrans/ChangerPhrase.jsx'
+import PlanSoin from './ecrans/PlanSoin.jsx'
+import MeRenseigner from './ecrans/MeRenseigner.jsx'
 import ListeRevenus from './ecrans/ListeRevenus.jsx'
 import DetailRevenu from './ecrans/DetailRevenu.jsx'
 import { delaiVerrouillageMinutes } from './parametres.js'
@@ -143,6 +145,8 @@ export default function App() {
   else if (ecran.nom === 'synchro') contenu = <ActiverSynchro surTermine={() => changerPile([ACCUEIL])} surQuitter={retour} surDejaCompte={() => naviguer({ nom: 'reconnecter' })} />
   else if (ecran.nom === 'reglages') contenu = <Reglages surRetour={retour} surChangerPhrase={() => naviguer({ nom: 'changerPhrase' })} />
   else if (ecran.nom === 'changerPhrase') contenu = <ChangerPhrase surRetour={retour} />
+  else if (ecran.nom === 'planSoin') contenu = <PlanSoin id={ecran.id} surRetour={retour} />
+  else if (ecran.nom === 'renseigner') contenu = <MeRenseigner surRetour={retour} />
   else if (ecran.nom === 'envoyerQuestionnaire')
     contenu = <EnvoyerQuestionnaire client={ecran.client} clientId={ecran.clientId} surRetour={retour} surReconnecter={() => naviguer({ nom: 'reconnecter' })} />
   else if (ecran.nom === 'reconnecter') contenu = <Reconnecter surTermine={() => changerPile([ACCUEIL])} surRetour={retour} />
@@ -157,6 +161,7 @@ export default function App() {
       <FicheClient id={ecran.id} surRetour={retour} surEnvoyerQuestionnaire={(client) => naviguer({ nom: 'envoyerQuestionnaire', client, clientId: ecran.id })} surMettreAJour={(initial) => naviguer({ nom: 'client', id: ecran.id, initial })}
         surSigner={(type, indexTiers) => naviguer({ nom: 'consentement', id: ecran.id, type, indexTiers })}
         surNouvelleSeance={() => naviguer({ nom: 'seance', clientId: ecran.id })}
+        surPlanSoin={() => naviguer({ nom: 'planSoin', id: ecran.id })} surRenseigner={() => naviguer({ nom: 'renseigner' })}
         surOuvrirSeance={(idSeance) => naviguer({ nom: 'detailSeance', id: idSeance, clientId: ecran.id })} />
     )
   else if (ecran.nom === 'seance')

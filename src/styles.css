@@ -477,3 +477,6 @@ p.alerte { margin: 0; font-weight: 700; }
 .suggestions-adresse button:hover, .suggestions-adresse button:active { background: var(--marine-pale); }
 .suggestions-adresse small { color: var(--gris); font-size: 0.8rem; }
 .suggestions-adresse .google { font-size: 0.7rem; color: var(--gris); text-align: right; padding: 4px 8px; }
+
+.carte-ia { border: 2px solid #c9d7f2; background: #fbfcff; }
+.carte-ia textarea { font: inherit; font-size: 0.95rem; line-height: 1.5; padding: 12px; border: 1.5px solid #cfd8ea; border-radius: 14px; }

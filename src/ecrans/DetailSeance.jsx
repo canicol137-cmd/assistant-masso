@@ -92,6 +92,14 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
           </dl>
         </section>
 
+        {s.noteIA?.structuree && (
+          <section className="carte">
+            <p className="etiquette">— Note —</p>
+            <p className="texte-dictee">{s.noteIA.structuree}</p>
+            {s.noteIA.abregee && <><p className="etiquette">— Note abrégée —</p><p className="texte-dictee">{s.noteIA.abregee}</p></>}
+          </section>
+        )}
+
         <section className="carte">
           <p className="etiquette">— Le soin —</p>
           <TableauSoin sections={s.soinStructure ?? structureSoin(s)} />

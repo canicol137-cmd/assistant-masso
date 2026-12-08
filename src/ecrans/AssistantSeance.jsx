@@ -14,6 +14,7 @@ import Puces from '../composants/Puces.jsx'
 import { HUILES_ESSENTIELLES, avertissementsHE } from '../donnees/huilesEssentielles.js'
 import { CATALOGUE, COTES, REGIONS, descriptionSoin, structureSoin } from '../donnees/manoeuvres.js'
 import TableauSoin from '../composants/TableauSoin.jsx'
+import { demanderIA, donneesSeance, portraitClient } from '../synchro/ia.js'
 import EditeurZone from '../composants/EditeurZone.jsx'
 import { nouvelleZone, outilsDesZones, zonesInitiales } from '../donnees/zonesSoin.js'
 
@@ -85,6 +86,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
   const [raisonCorrection, setRaisonCorrection] = useState('')
   const [erreur, setErreur] = useState('')
   const [occupe, setOccupe] = useState(false)
+  const [ia, setIa] = useState({ etat: '', message: '', question: '', reference: '', rappel: '' }) // ✨ rédaction par l'IA
 
   useEffect(() => {
     historiqueClient(clientId).then((v) => {
@@ -170,6 +172,24 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
 
   function basculerOutils(noms) {
     maj({ outils: noms.map((n) => s.outils.find((o) => o.nom === n) ?? { nom: n, ou: '' }) })
+  }
+
+  // ✨ L'IA rédige la note (structurée + abrégée) à partir de la dictée et des cases cochées
+  async function rediger() {
+    setIa({ etat: 'en-cours', message: '', question: '', reference: '', rappel: '' })
+    try {
+      const { resultat, coutCents, modele } = await demanderIA('note', { client: portraitClient(client), seance: donneesSeance(client, s) })
+      maj({ noteIA: { structuree: resultat.noteStructuree, abregee: resultat.noteAbregee, modele, coutCents, genereLe: new Date().toISOString() } })
+      setIa({
+        etat: 'ok',
+        message: `Rédigé en quelques secondes · coût : ${coutCents < 0.01 ? 'moins de 0,01' : coutCents.toFixed(2).replace('.', ',')} ¢`,
+        question: resultat.question,
+        reference: resultat.reference,
+        rappel: resultat.aSeRappeler && resultat.aSeRappeler !== s.aSeRappeler ? resultat.aSeRappeler : '',
+      })
+    } catch (e) {
+      setIa({ etat: 'erreur', message: e.message, question: '', reference: '', rappel: '' })
+    }
   }
 
   async function enregistrer(valider) {
@@ -394,6 +414,36 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
         )}
 
         {etape === 5 && <ApercuDescription s={s} />}
+        {etape === 5 && (
+          <section className="carte carte-ia">
+            <h2>✨ Note rédigée par l'IA</h2>
+            <p className="info">À partir de ta dictée et de tes cases cochées. Aucun nom n'est envoyé : seulement le code {client.code}, l'âge et le contenu clinique. Tu relis et tu corriges avant de valider.</p>
+            <button className="gros-bouton principal" disabled={ia.etat === 'en-cours'} onClick={rediger}>
+              {ia.etat === 'en-cours' ? 'Rédaction…' : s.noteIA ? '✨ Rédiger à nouveau' : "✨ Rédiger avec l'IA"}
+            </button>
+            {ia.message && <p className={'info ' + (ia.etat === 'erreur' ? 'alerte' : 'succes')}>{ia.message}</p>}
+            {ia.question && <p className="alerte jaune">❓ {ia.question}</p>}
+            {ia.reference && <p className="alerte orange">↪️ Référence suggérée : {ia.reference}</p>}
+            {ia.rappel && (
+              <div className="question">
+                <p>💬 À se rappeler (trouvé dans ta dictée) : <em>{ia.rappel}</em></p>
+                <button className="gros-bouton secondaire petit" onClick={() => { maj({ aSeRappeler: [s.aSeRappeler, ia.rappel].filter(Boolean).join(' · ') }); setIa({ ...ia, rappel: '' }) }}>Ajouter à « À se rappeler »</button>
+              </div>
+            )}
+            {s.noteIA && (
+              <>
+                <label className="champ">
+                  Note complète (modifiable)
+                  <textarea rows={12} value={s.noteIA.structuree} onChange={(e) => maj({ noteIA: { ...s.noteIA, structuree: e.target.value } })} />
+                </label>
+                <label className="champ">
+                  Note abrégée (abréviations AMS, va dans le PDF)
+                  <textarea rows={5} value={s.noteIA.abregee} onChange={(e) => maj({ noteIA: { ...s.noteIA, abregee: e.target.value } })} />
+                </label>
+              </>
+            )}
+          </section>
+        )}
         {etape === 5 && (
           <section className="carte">
             <h2>On vérifie</h2>

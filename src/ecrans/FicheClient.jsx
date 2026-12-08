@@ -11,7 +11,7 @@ import { lireReglages } from '../donnees/reglages.js'
 const ouiNon = (v) => (v === true ? 'Oui' : v === false ? 'Non' : '—')
 const dateFr = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : '—')
 
-export default function FicheClient({ id, surEnvoyerQuestionnaire, surMettreAJour, surSigner, surNouvelleSeance, surOuvrirSeance, surRetour }) {
+export default function FicheClient({ id, surPlanSoin, surRenseigner, surEnvoyerQuestionnaire, surMettreAJour, surSigner, surNouvelleSeance, surOuvrirSeance, surRetour }) {
   const [versions, setVersions] = useState(null)
   const [voirSante, setVoirSante] = useState(false)
   const [pdfOuvert, setPdfOuvert] = useState(null) // PDF affiché dans la visionneuse
@@ -60,6 +60,17 @@ export default function FicheClient({ id, surEnvoyerQuestionnaire, surMettreAJou
         )}
 
         <button className="gros-bouton principal" onClick={surNouvelleSeance}>📝 Nouvelle séance</button>
+        <div className="navigation">
+          <button className="gros-bouton secondaire" onClick={surPlanSoin}>🧭 Plan de soin</button>
+          <button className="gros-bouton secondaire" onClick={surRenseigner}>🔎 Me renseigner</button>
+        </div>
+        {c.planSoin && (
+          <section className="carte">
+            <p className="etiquette">— {c.planSoin.typePlan} —</p>
+            <p><strong>Fréquence :</strong> {c.planSoin.frequence}</p>
+            {c.planSoin.objectifs?.length > 0 && <ul className="liste-simple">{c.planSoin.objectifs.map((o) => <li key={o}>{o}</li>)}</ul>}
+          </section>
+        )}
 
         {seances.length > 0 && (
           <section className="carte">
