@@ -34,7 +34,8 @@ export default function Reconnecter({ surTermine, surRetour }) {
         <section className="carte">
           <h2>🔑 Connexion à la synchronisation</h2>
           <p className="info">Entre le courriel et la phrase secrète de ta synchronisation. Tes données sur cet appareil ne changent pas : on rétablit seulement la connexion avec ton compte en ligne.</p>
-          <label className="champ">Courriel<input type="email" autoComplete="email" value={courriel} onChange={(e) => setCourriel(e.target.value)} /></label>
+          <label className="champ">Courriel du compte de synchronisation<input type="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={courriel} onChange={(e) => setCourriel(e.target.value)} /></label>
+          <p className="info">⚠️ Le courriel doit être <strong>exactement</strong> celui affiché sur ton PC dans ⚙️ Réglages → Synchronisation (un point ou une lettre de différence suffit à refuser la connexion).</p>
           <ChampPhrase libelle="Phrase secrète" valeur={phrase} surChangement={setPhrase} />
           <p className="info">Touche 👁️ pour vérifier ce que tu as tapé. Les majuscules ne comptent pas, mais les accents oui.</p>
           <p className="message" role="alert">{erreur}</p>

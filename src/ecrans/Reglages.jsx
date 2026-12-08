@@ -4,6 +4,7 @@ import { CHOIX_VERROUILLAGE, choisirDelaiVerrouillage, delaiVerrouillageMinutes 
 import { demarrerSession } from '../securite/session.js'
 import { enregistrerReglages, lireReglages } from '../donnees/reglages.js'
 import { enCents, versChamp } from '../outils/argent.js'
+import { courrielSynchro } from '../synchro/compte.js'
 
 export default function Reglages({ surRetour, surChangerPhrase }) {
   const [delai, setDelai] = useState(delaiVerrouillageMinutes())
@@ -92,6 +93,9 @@ export default function Reglages({ surRetour, surChangerPhrase }) {
 
         <section className="carte">
           <h2>Synchronisation</h2>
+          {courrielSynchro()
+            ? <p className="info">Compte de synchronisation : <strong className="courriel-compte">{courrielSynchro()}</strong><br />Utilise <strong>exactement</strong> ce courriel pour connecter un autre appareil.</p>
+            : <p className="info">La synchronisation n'est pas active sur cet appareil.</p>}
           <p className="info">Phrase secrète oubliée ou à remplacer? Fais-le depuis un appareil déjà déverrouillé (ton PC, par exemple).</p>
           <button className="gros-bouton secondaire" onClick={surChangerPhrase}>🔑 Changer ma phrase secrète</button>
         </section>
