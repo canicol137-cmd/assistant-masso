@@ -4,7 +4,7 @@
 // IMPORTANT : quand un client signe, on garde le TEXTE EXACT signé dans son dossier.
 // Si tu changes un texte, change aussi VERSION : les anciens consentements restent intacts.
 
-export const VERSION = '2026-12-02-v2' // v2 : le questionnaire de santé est aussi déposé dans Medexa
+export const VERSION = '2026-12-08' // ajout : suggestions d'adresses par Google (champ Adresse)
 
 export function texteLoi25(r) {
   const contact = [r.courrielPro, r.telephonePro].filter(Boolean).join(', ')
@@ -18,7 +18,7 @@ Utilisation. Vos renseignements servent uniquement à vous offrir des soins en m
 
 Conservation et sécurité. Votre dossier est conservé de façon confidentielle dans un logiciel protégé par mot de passe, et vos renseignements sont chiffrés (rendus illisibles sans la clé de votre massothérapeute). La sauvegarde en ligne est hébergée au Canada. Seul votre massothérapeute a accès à votre dossier complet. Votre dossier est conservé 10 ans après votre dernier soin, puis détruit de façon sécuritaire.
 
-Outils utilisés par votre massothérapeute. Pour rédiger ses notes, votre massothérapeute peut utiliser un logiciel de dictée vocale (Wispr Flow), après la séance, jamais pendant; et un outil d'intelligence artificielle (Claude, d'Anthropic) pour mettre ses notes en forme. Votre nom et vos coordonnées ne lui sont jamais transmis : seulement un code et le contenu clinique de la note. Ces fournisseurs peuvent traiter les renseignements à l'extérieur du Québec.
+Outils utilisés par votre massothérapeute. Pour rédiger ses notes, votre massothérapeute peut utiliser un logiciel de dictée vocale (Wispr Flow), après la séance, jamais pendant; et un outil d'intelligence artificielle (Claude, d'Anthropic) pour mettre ses notes en forme. Votre nom et vos coordonnées ne lui sont jamais transmis : seulement un code et le contenu clinique de la note. Pour remplir votre adresse plus rapidement, ce que vous tapez dans le champ « Adresse » peut être envoyé à Google afin de suggérer des adresses. Ces fournisseurs peuvent traiter les renseignements à l'extérieur du Québec.
 
 Documents déposés à la clinique. Votre questionnaire de santé et un résumé de chaque séance (date, soins reçus, recommandations) sont déposés dans votre dossier au logiciel de la clinique (Medexa).
 

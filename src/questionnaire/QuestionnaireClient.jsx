@@ -11,6 +11,7 @@ import { chiffrerPourTherapeute } from './chiffrementClient.js'
 import { PRESSIONS, SANTE_PARTIE_1, SANTE_PARTIE_2, SEXES, age } from '../donnees/questionnaire.js'
 import QuestionSante from '../composants/QuestionSante.jsx'
 import EditeurLoisirs from '../composants/EditeurLoisirs.jsx'
+import ChampAdresse from '../composants/ChampAdresse.jsx'
 import BlocConsentement from '../composants/BlocConsentement.jsx'
 import Signature from '../composants/Signature.jsx'
 
@@ -199,7 +200,7 @@ export default function QuestionnaireClient({ idInvitation }) {
         {etape === 3 && (
           <section className="carte">
             <h2>Coordonnées et habitudes</h2>
-            <Champ libelle="Adresse" valeur={c.adresse} surChangement={(v) => maj({ adresse: v })} autoComplete="street-address" />
+            <ChampAdresse valeur={c.adresse} surChangement={(v) => maj({ adresse: v })} surChoix={(a) => maj(a)} />
             <div className="ligne-deux">
               <Champ libelle="Ville" valeur={c.ville} surChangement={(v) => maj({ ville: v })} autoComplete="address-level2" />
               <Champ libelle="Code postal" valeur={c.codePostal} surChangement={(v) => maj({ codePostal: v.toUpperCase() })} autoComplete="postal-code" />

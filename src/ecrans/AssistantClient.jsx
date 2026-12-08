@@ -10,6 +10,7 @@ import { ajouterClient, mettreAJourClient } from '../donnees/clients.js'
 import Signature from '../composants/Signature.jsx'
 import QuestionSante from '../composants/QuestionSante.jsx'
 import EditeurLoisirs from '../composants/EditeurLoisirs.jsx'
+import ChampAdresse from '../composants/ChampAdresse.jsx'
 import BlocAlertes from '../composants/BlocAlertes.jsx'
 import BlocConsentement from '../composants/BlocConsentement.jsx'
 import { coordonneesCompletes, lireReglages } from '../donnees/reglages.js'
@@ -169,7 +170,7 @@ export default function AssistantClient({ id, initial, surTermine, surQuitter })
         {etape === 2 && (
           <section className="carte">
             <h2>Coordonnées et habitudes</h2>
-            <Champ libelle="Adresse" valeur={c.adresse} surChangement={(v) => maj({ adresse: v })} autoComplete="off" />
+            <ChampAdresse valeur={c.adresse} surChangement={(v) => maj({ adresse: v })} surChoix={(a) => maj(a)} />
             <div className="ligne-deux">
               <Champ libelle="Ville" valeur={c.ville} surChangement={(v) => maj({ ville: v })} />
               <Champ libelle="Code postal" valeur={c.codePostal} surChangement={(v) => maj({ codePostal: v.toUpperCase() })} />
