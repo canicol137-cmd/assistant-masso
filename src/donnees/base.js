@@ -121,3 +121,35 @@ export async function lirePhoto(id) {
   const octets = await dechiffrer(photo)
   return { url: URL.createObjectURL(new Blob([octets], { type: photo.typeFichier })), type: photo.typeFichier }
 }
+
+// ---------- Fusion (nouvel appareil) ----------
+// Re-chiffre TOUTES les données de cet appareil : de son ancienne clé vers la clé du compte.
+// Le contenu ne change pas (même identifiants, mêmes versions, mêmes dates) : seul le
+// « cadenas » change. On lit tout, on transforme hors de la base, puis on réécrit tout
+// d'un coup (si une erreur survient, rien n'est écrit).
+// « uniques » = écritures qui existent en UN seul exemplaire (réglages, clés des questionnaires) :
+// celles de cet appareil sont ARCHIVÉES sous un autre identifiant (pas effacées), pour que
+// celles du compte en ligne gardent priorité après la fusion.
+export async function reChiffrerTout(ancienneCle, nouvelleCle, uniques = []) {
+  const db = await base
+  const [versions, photos] = await Promise.all([db.getAll('versions'), db.getAll('photos')])
+  const transformer = async (v) => {
+    const clair = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: v.iv }, ancienneCle, v.donnees)
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    const donnees = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, nouvelleCle, clair)
+    return { ...v, iv, donnees }
+  }
+  const nouvellesVersions = await Promise.all(versions.map(transformer))
+  const nouvellesPhotos = await Promise.all(photos.map(transformer))
+  const archives = new Map(uniques.map((id) => [id, crypto.randomUUID()]))
+  const tx = db.transaction(['versions', 'photos'], 'readwrite')
+  for (const v of nouvellesVersions) {
+    if (archives.has(v.idEcriture)) {
+      tx.objectStore('versions').delete([v.idEcriture, v.version])
+      tx.objectStore('versions').put({ ...v, idEcriture: archives.get(v.idEcriture), type: v.type + 'Archive' })
+    } else tx.objectStore('versions').put(v)
+  }
+  for (const p of nouvellesPhotos) tx.objectStore('photos').put(p)
+  await tx.done
+  return { versions: nouvellesVersions.length, photos: nouvellesPhotos.length }
+}

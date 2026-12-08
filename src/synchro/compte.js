@@ -1,8 +1,10 @@
 // Ton compte de synchronisation : créer, se connecter, récupérer la clé.
 import { supabase } from './client.js'
 import { deriverDepuisPhrase, variantesPhrase } from '../securite/phrase.js'
-import { adopterCle, desceller, memeCle, sceller } from '../securite/coffre.js'
-import { versionsBrutes } from '../donnees/base.js'
+import { adopterCle, cleActuelle, desceller, memeCle, scellerAvecNip, sceller } from '../securite/coffre.js'
+import { verifierNip } from '../nip.js'
+import { demarrerSession } from '../securite/session.js'
+import { reChiffrerTout, versionsBrutes } from '../donnees/base.js'
 
 const CLE_REGLAGE = 'assistantMasso.synchro'
 
@@ -99,13 +101,27 @@ async function verifierCompatibilite(cle) {
 
 // CONNEXION PERDUE (la synchro était déjà active sur cet appareil) : on se reconnecte avec la
 // phrase secrète. On vérifie que c'est bien le même coffre; les données locales ne bougent pas.
-export async function reconnecter(courriel, phrase) {
+export async function reconnecter(courriel, phrase, nip = null) {
   const cleScellage = await connecterAvecVariantes(courriel, phrase)
   const { data: coffre, error: e2 } = await supabase.from('coffre').select('iv, enveloppe').maybeSingle()
   if (e2) throw new Error(erreurLisible(e2))
   const cle = coffre ? await desceller(cleScellage, coffre).catch(() => null) : null
   if (!cle) throw new Error('Phrase secrète incorrecte.')
-  if (!(await memeCle(cle))) throw new Error("Ce compte ne correspond pas aux données de cet appareil.")
+  if (!(await memeCle(cle))) {
+    // Nouvel appareil qui s'est créé sa propre clé : on FUSIONNE (rien n'est perdu).
+    if (!nip) {
+      const e = new Error("Cet appareil a sa propre clé (nouvel appareil). Entre ton NIP pour fusionner ses données avec ton compte : rien ne sera perdu.")
+      e.fusion = true
+      throw e
+    }
+    if (!(await verifierNip(nip))) throw new Error('NIP incorrect.')
+    // Les données locales passent à la clé du compte. Les réglages et la clé des questionnaires
+    // de cet appareil sont archivés : ceux du compte (ton PC) gardent priorité.
+    await reChiffrerTout(cleActuelle(), cle, ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'])
+    adopterCle(cle)
+    await scellerAvecNip(nip) // ton NIP ouvre maintenant la clé du compte
+    await demarrerSession()
+  }
   marquerActive(courriel.trim())
 }
 
