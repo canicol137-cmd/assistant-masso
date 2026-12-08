@@ -14,10 +14,10 @@ import Puces from '../composants/Puces.jsx'
 import { HUILES_ESSENTIELLES, avertissementsHE } from '../donnees/huilesEssentielles.js'
 import { CATALOGUE, COTES, REGIONS, descriptionSoin, structureSoin } from '../donnees/manoeuvres.js'
 import TableauSoin from '../composants/TableauSoin.jsx'
-import { demanderIA, donneesSeance, portraitClient } from '../synchro/ia.js'
+import { anonymiser, demanderIA, donneesSeance, portraitClient } from '../synchro/ia.js'
 import { formaterCout } from '../donnees/usageIA.js'
 import EditeurZone from '../composants/EditeurZone.jsx'
-import { nouvelleZone, outilsDesZones, zonesInitiales } from '../donnees/zonesSoin.js'
+import { TYPES_ZONE, nouvelleZone, outilsDesZones, zonesInitiales } from '../donnees/zonesSoin.js'
 
 const NOMS_ETAPES = ['Avant', 'Dictée', 'Soins', 'Après', 'Valider']
 
@@ -175,6 +175,55 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
     maj({ outils: noms.map((n) => s.outils.find((o) => o.nom === n) ?? { nom: n, ou: '' }) })
   }
 
+  // ✨ L'IA lit ta dictée et coche les cases (zones dans l'ordre, manœuvres, outils, huiles, conseils…).
+  // Elle ne peut choisir que dans tes listes; tu vérifies tout à l'étape Soins.
+  const [remplissage, setRemplissage] = useState({ etat: '', message: '' })
+  async function remplirDepuisDictee() {
+    const zonesRemplies = (s.zones || []).some((z) => Object.keys(z.categories || {}).length || z.outils?.length)
+    if (zonesRemplies && !window.confirm('Des cases sont déjà cochées. Les remplacer par ce que l’IA trouve dans ta dictée?')) return
+    setRemplissage({ etat: 'en-cours', message: '' })
+    const categoriesPermises = Object.fromEntries(Object.entries(CATALOGUE).map(([c, l]) => [c, [...l, ...(reglages.manoeuvresDetailPerso?.[c] || [])]]))
+    const outilsPermis = [...OUTILS, ...reglages.outilsPerso]
+    const hePermises = [...new Set([...HUILES_ESSENTIELLES.map((h) => h.nom), ...reglages.huilesEssentiellesConnues])]
+    const conseilsPermis = [...CONSEILS, ...reglages.conseilsPerso]
+    try {
+      const { resultat: r, coutCents } = await demanderIA('cases', {
+        dictee: anonymiser(s.dictee, client),
+        raison: s.raison,
+        zonesNoteesAvantLaSeance: { prioritaire: s.tensions?.zonePrioritaire || '', connexes: (s.tensions?.zonesConnexes || []).filter(Boolean) },
+        listesPermises: { categoriesEtManoeuvres: categoriesPermises, outils: outilsPermis, huilesEssentielles: hePermises, conseils: conseilsPermis, typesDeZone: Object.keys(TYPES_ZONE) },
+      })
+      // On ne garde que ce qui existe dans tes listes (sécurité : l'IA ne peut rien inventer)
+      const zones = (r.zones || []).map((z) => {
+        const nz = nouvelleZone(TYPES_ZONE[z.type] ? z.type : 'autre', z.nom, z.position === 'decubitus' ? 'decubitus' : 'procubitus')
+        nz.cote = z.cote || 'bilatéral'
+        nz.routine = z.type === 'grandDos' ? z.routine !== false : false
+        for (const { categorie, manoeuvres } of z.categories || []) {
+          if (!categoriesPermises[categorie]) continue
+          nz.categories[categorie] = (manoeuvres || []).filter((m) => categoriesPermises[categorie].includes(m))
+        }
+        nz.outils = (z.outils || []).filter((o) => outilsPermis.includes(o))
+        return nz
+      })
+      maj({
+        zones: zones.length ? zones : s.zones,
+        huilesEssentielles: [...new Set([...s.huilesEssentielles, ...(r.huilesEssentielles || []).filter((h) => hePermises.includes(h))])],
+        produits: [...new Set([...s.produits, ...(r.produits || [])])],
+        conseils: [...new Set([...s.conseils, ...(r.conseils || []).filter((c) => conseilsPermis.includes(c))])],
+        constatations: s.constatations || r.constatations || '',
+        commentaireClient: s.commentaireClient || r.commentaireClient || '',
+        apres: { stress: s.apres.stress ?? r.stressApres ?? null, inconfort: s.apres.inconfort ?? r.inconfortApres ?? null },
+        prochainRdv: { quand: s.prochainRdv.quand || r.prochainRdvQuand || '', quoi: s.prochainRdv.quoi || r.prochainRdvQuoi || '' },
+      })
+      setRemplissage({ etat: 'ok', message: `✅ Cases remplies à partir de ta dictée · 💲 ${formaterCout(coutCents)} (US). Vérifie-les à l'étape Soins.` })
+      setErreur('')
+      setEtape(3)
+      window.scrollTo(0, 0)
+    } catch (e) {
+      setRemplissage({ etat: 'erreur', message: e.message })
+    }
+  }
+
   // ✨ L'IA rédige la note (structurée + abrégée) à partir de la dictée et des cases cochées
   async function rediger() {
     setIa({ etat: 'en-cours', message: '', question: '', reference: '', rappel: '' })
@@ -299,11 +348,18 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
             <textarea className="zone-dictee" rows={12} value={s.dictee} readOnly={initial?.statut === 'validee'}
               onChange={(e) => maj({ dictee: e.target.value })} placeholder="Touche ici, puis active Wispr Flow…" />
             <p className="info">{s.dictee.trim().split(/\s+/).filter(Boolean).length} mots</p>
+            {initial?.statut !== 'validee' && (
+              <button className="gros-bouton principal" disabled={remplissage.etat === 'en-cours' || s.dictee.trim().split(/\s+/).length < 8} onClick={remplirDepuisDictee}>
+                {remplissage.etat === 'en-cours' ? 'Lecture de ta dictée…' : '✨ Remplir les cases à partir de ma dictée'}
+              </button>
+            )}
+            {remplissage.etat === 'erreur' && <p className="message">{remplissage.message}</p>}
           </section>
         )}
 
         {etape === 3 && !ancienFormat && (
           <>
+            {remplissage.etat === 'ok' && <p className="cout-ia">{remplissage.message}</p>}
             <p className="info centre">Ajoute les zones <strong>dans l'ordre</strong> où tu les as travaillées. Flèches ↑ ↓ pour changer l'ordre.</p>
             {zones.map((z, i) => (
               <EditeurZone key={z.id} zone={z} numero={i + 1} total={zones.length}

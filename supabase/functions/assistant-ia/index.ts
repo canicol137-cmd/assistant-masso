@@ -68,7 +68,55 @@ const FormatInfo = z.object({
   aVerifier: z.string().describe("Ce qui reste incertain et doit être vérifié (médecin du client, formation, sources officielles)."),
 });
 
+// ---------- Tâche 4 : brief avant la séance ----------
+const FormatBrief = z.object({
+  resume: z.string().describe("Où en est le client, en 2 ou 3 phrases (motif, évolution des scores, ce qui a aidé)."),
+  aSurveiller: z.array(z.string()).describe("Points de sécurité ou de vigilance pour aujourd'hui (tirés des alertes et de l'historique)."),
+  deroulementSuggere: z.array(z.string()).describe("Déroulement suggéré, dans l'ordre (ex. routine du grand dos ~20 min, zone prioritaire max 20 min, zones connexes ~20 min, outils HE → rubéfiant → brosse)."),
+  questionsAPoser: z.array(z.string()).describe("2 ou 3 questions cliniques à poser en début de séance pour mesurer l'évolution."),
+});
+
+// ---------- Tâche 5 : remplir les cases à partir de la dictée ----------
+const FormatCases = z.object({
+  zones: z.array(z.object({
+    type: z.enum(["grandDos", "prioritaire", "connexe", "autre"]),
+    nom: z.string().describe("Région travaillée, nomenclature anatomique (ex. trapèze supérieur droit)."),
+    position: z.enum(["procubitus", "decubitus"]),
+    cote: z.enum(["bilatéral", "côté droit", "côté gauche"]),
+    routine: z.boolean().describe("Vrai seulement pour la routine du grand dos."),
+    categories: z.array(z.object({ categorie: z.string(), manoeuvres: z.array(z.string()) })),
+    outils: z.array(z.string()),
+  })).describe("Zones DANS L'ORDRE où elles ont été travaillées."),
+  huilesEssentielles: z.array(z.string()),
+  produits: z.array(z.string()),
+  conseils: z.array(z.string()),
+  constatations: z.string(),
+  commentaireClient: z.string(),
+  stressApres: z.number().int().nullable().describe("Stress après la séance sur 10, seulement s il est dit dans la dictée."),
+  inconfortApres: z.number().int().nullable().describe("Inconfort après la séance sur 10, seulement s il est dit dans la dictée."),
+  prochainRdvQuand: z.string(),
+  prochainRdvQuoi: z.string(),
+});
+
+// ---------- Tâche 6 : message de conseils au client ----------
+const FormatConseils = z.object({
+  message: z.string().describe("Court message chaleureux et professionnel au client (vouvoiement, 400 à 700 caractères) : remerciement, 2 à 4 conseils à la maison précis tirés de la séance, rappel du prochain rendez-vous s'il est prévu. Commence par « Bonjour {prenom}, » (garde {prenom} tel quel) et termine sans signature."),
+});
+
 const TACHES: Record<string, { consigne: string; format: z.ZodTypeAny; max: number }> = {
+  brief: {
+    consigne: "Prépare un brief de 30 secondes à lire juste AVANT la séance d'aujourd'hui, à partir du dossier pseudonymisé et des dernières séances.",
+    format: FormatBrief, max: 3000,
+  },
+  cases: {
+    consigne: "À partir de la DICTÉE seulement, remplis la fiche de séance. Utilise UNIQUEMENT les catégories, manœuvres, outils, huiles et conseils des listes permises (copie leur orthographe exacte). Ce qui n'est pas dit dans la dictée reste vide (listes vides, chaînes vides, null). N'invente rien.",
+    format: FormatCases, max: 5000,
+  },
+  conseils: {
+    consigne: "Rédige le message de suivi à envoyer au client après sa séance, à partir des données ci-dessous. Pas de diagnostic, pas de promesse de résultat, pas de conseil sur la médication.",
+    format: FormatConseils, max: 2000,
+  },
+
   note: {
     consigne: "Rédige la note de séance à partir des données ci-dessous (dictée du massothérapeute + cases cochées). Le soin a été fait dans l'ordre des zones indiqué : respecte cet ordre.",
     format: FormatNote, max: 6000,

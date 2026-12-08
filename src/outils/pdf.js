@@ -146,6 +146,53 @@ async function creerDocument(titre, client, reglages) {
         y += 2
       }
     },
+    // Petit graphique d'évolution (0 à 10) : une courbe par série, points ronds ou carrés
+    // series = [{ nom, couleur, forme: 'rond'|'carre', valeurs: [nombre|null] }], etiquettes = dates courtes
+    graphique(titre, etiquettes, series) {
+      const H = 34
+      place(H + 16)
+      doc.setFont('helvetica', 'bold').setFontSize(9).setTextColor(...GRIS).text(propre(titre), MARGE, y)
+      // Légende à droite
+      let xl = 210 - MARGE
+      for (const se of [...series].reverse()) {
+        doc.setFont('helvetica', 'normal').setFontSize(8.5)
+        const w = doc.getTextWidth(se.nom)
+        xl -= w
+        doc.setTextColor(30, 30, 30).text(se.nom, xl, y)
+        xl -= 5
+        doc.setDrawColor(...se.couleur).setFillColor(...se.couleur).setLineWidth(0.6).line(xl, y - 1.2, xl + 4, y - 1.2)
+        if (se.forme === 'carre') doc.rect(xl + 1.2, y - 2.4, 1.6, 1.6, 'F')
+        else doc.circle(xl + 2, y - 1.2, 0.9, 'F')
+        xl -= 6
+      }
+      y += 4
+      const x0 = MARGE + 8
+      const largeur = LARGEUR - 12
+      const yBas = y + H
+      const px = (i) => x0 + (etiquettes.length === 1 ? largeur / 2 : (i * largeur) / (etiquettes.length - 1))
+      const py = (v) => yBas - (v / 10) * H
+      doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...GRIS)
+      for (const g of [0, 5, 10]) {
+        doc.setDrawColor(225, 231, 243).setLineWidth(0.2).line(x0, py(g), x0 + largeur, py(g))
+        doc.text(String(g), x0 - 3, py(g) + 1, { align: 'right' })
+      }
+      etiquettes.forEach((t, i) => doc.text(propre(t), px(i), yBas + 4.5, { align: 'center' }))
+      for (const se of series) {
+        doc.setDrawColor(...se.couleur).setFillColor(...se.couleur).setLineWidth(0.7)
+        let prec = null
+        se.valeurs.forEach((v, i) => {
+          if (v === null || v === undefined) return
+          if (prec) doc.line(px(prec.i), py(prec.v), px(i), py(v))
+          prec = { i, v }
+        })
+        se.valeurs.forEach((v, i) => {
+          if (v === null || v === undefined) return
+          if (se.forme === 'carre') doc.rect(px(i) - 1.1, py(v) - 1.1, 2.2, 2.2, 'F')
+          else doc.circle(px(i), py(v), 1.2, 'F')
+        })
+      }
+      y = yBas + 10
+    },
     // Texte en pleine largeur (la description du soin), un paragraphe par ligne
     paragraphe(texte) {
       doc.setFont('helvetica', 'normal').setFontSize(9.5).setTextColor(30, 30, 30)
@@ -179,14 +226,45 @@ async function creerDocument(titre, client, reglages) {
 // ---------- Note de séance ----------
 // Lisible en 10 secondes : tuiles (motif, stress, inconfort) → avant → soin en tableau → après.
 // Seules les informations remplies sont imprimées.
-export async function pdfSeance(client, s, reglages) {
+// Évolution depuis la séance précédente, ex. « Stress 7 → 4 (−3) · Inconfort 6 → 6 (stable) »
+function evolution(prec, s) {
+  const comparer = (nom, a, b) => {
+    if (a === null || a === undefined || b === null || b === undefined) return null
+    const d = b - a
+    return `${nom} ${a} > ${b} (${d === 0 ? 'stable' : d > 0 ? '+' + d : '-' + Math.abs(d)})`
+  }
+  return [comparer('Stress', prec.avant?.stress, s.avant?.stress), comparer('Inconfort', prec.avant?.inconfort, s.avant?.inconfort)].filter(Boolean).join(' · ')
+}
+
+// historique = toutes les séances du client (n'importe quel ordre); sert au graphique et à l'évolution
+export async function pdfSeance(client, s, reglages, historique = []) {
   const e = await creerDocument(`Note de séance — ${dateFr(s.date)}`, client, reglages)
+  // Séances jusqu'à celle-ci (incluse), en ordre chronologique, les 8 dernières
+  const cle = (x) => `${x.date}|${x.enregistreLe || ''}`
+  const avant = historique
+    .filter((x) => x.id !== s.id && cle(x) < cle(s))
+    .sort((a, b) => cle(a).localeCompare(cle(b)))
+  const serie = [...avant, s].slice(-8)
+  const precedente = avant.at(-1)
   const score = (a, b) => `${a ?? '—'}  >  ${b ?? '—'}`
   e.tuiles([
     ['Motif', s.raison || '—', `${s.duree} min`],
     ['Stress /10', score(s.avant.stress, s.apres.stress), 'avant  >  après'],
     ['Inconfort /10', score(s.avant.inconfort, s.apres.inconfort), 'avant  >  après'],
   ])
+  // Évolution : graphique dès 2 séances, et la comparaison avec la séance précédente
+  if (precedente) {
+    e.section('Évolution')
+    const delta = evolution(precedente, s)
+    e.ligne('Depuis la dernière séance', `${dateFr(precedente.date)}${delta ? ' : ' + delta : ''} (scores avant la séance)`)
+    if (serie.length >= 2) {
+      const court = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })
+      e.graphique(`Scores avant la séance — ${serie.length} dernières séances`, serie.map((x) => court(x.date)), [
+        { nom: 'Stress', couleur: [6, 32, 91], forme: 'rond', valeurs: serie.map((x) => x.avant?.stress ?? null) },
+        { nom: 'Inconfort', couleur: [214, 120, 40], forme: 'carre', valeurs: serie.map((x) => x.avant?.inconfort ?? null) },
+      ])
+    }
+  }
   const t = s.tensions || {}
   e.section('Avant le soin')
   e.ligne('Zones à ne pas masser', s.avant.zonesAEviter || 'Aucune')
@@ -210,6 +288,16 @@ export async function pdfSeance(client, s, reglages) {
   e.ligneSi('Conseils', s.conseils)
   e.ligneSi('Prochain rendez-vous', [s.prochainRdv.quand, s.prochainRdv.quoi].filter(Boolean).join(' — '))
   if (s.reference?.vers) e.ligne('Référence', [s.reference.vers, s.reference.raison].filter(Boolean).join(' — '))
+
+  // Plan de soin enregistré au dossier (étape 7 du protocole MOST)
+  const plan = client.planSoin
+  if (plan?.enregistre) {
+    e.section(plan.typePlan || 'Plan de soin')
+    e.ligneSi('Objectifs', (plan.objectifs || []).join(' · '))
+    e.ligneSi('Fréquence', plan.frequence)
+    e.ligneSi('Techniques prévues', (plan.techniques || []).join(' · '))
+    e.ligneSi('Réévaluation', plan.reevaluation)
+  }
 
   const etat = s.statut === 'validee' ? `Note validée le ${dateFr(s.valideeLe)}` : 'BROUILLON — note non validée'
   return e.terminer(`${s.date}_${initiales(client)}_Seance.pdf`, `${etat} · ${reglages.nomTherapeute}`)

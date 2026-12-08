@@ -2,12 +2,13 @@
 // tuiles (motif, stress, inconfort) → soin en tableau → après la séance.
 // Seules les informations remplies sont affichées. La dictée brute reste intacte.
 import { useEffect, useState } from 'react'
-import { historiqueSeance } from '../donnees/seances.js'
+import { historiqueSeance, seancesDuClient } from '../donnees/seances.js'
 import { structureSoin } from '../donnees/manoeuvres.js'
 import { historiqueClient } from '../donnees/clients.js'
 import { lireReglages } from '../donnees/reglages.js'
 import TableauSoin from '../composants/TableauSoin.jsx'
 import VisionneusePdf from '../composants/VisionneusePdf.jsx'
+import MessageSuivi from '../composants/MessageSuivi.jsx'
 
 const dateFr = (iso) => new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -34,9 +35,16 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
   const [pdfEnCours, setPdfEnCours] = useState(false)
   const [pdfOuvert, setPdfOuvert] = useState(null) // PDF affiché dans la visionneuse
 
+  const [client, setClient] = useState(null)
+
   useEffect(() => {
     historiqueSeance(id).then(setVersions)
   }, [id])
+
+  const clientId = versions?.at(-1)?.contenu.clientId
+  useEffect(() => {
+    if (clientId) historiqueClient(clientId).then((v) => setClient(v.at(-1).contenu))
+  }, [clientId])
 
   if (!versions) return <p className="info centre">Chargement…</p>
   const s = versions.at(-1).contenu
@@ -46,12 +54,13 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
   // Fabrique le PDF (sans le télécharger), puis le montre ou le télécharge
   async function preparerPdf(action) {
     setPdfEnCours(true)
-    const [{ pdfSeance }, client, reglages] = await Promise.all([
+    const [{ pdfSeance }, client, reglages, toutes] = await Promise.all([
       import('../outils/pdf.js'),
       historiqueClient(s.clientId).then((v) => v.at(-1).contenu),
       lireReglages(),
+      seancesDuClient(s.clientId),
     ])
-    const pdf = await pdfSeance(client, s, reglages)
+    const pdf = await pdfSeance(client, s, reglages, toutes)
     setPdfEnCours(false)
     if (action === 'voir') setPdfOuvert(pdf)
     else pdf.telecharger()
@@ -124,6 +133,8 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
             {voirDictee && <p className="texte-dictee">{s.dictee}</p>}
           </section>
         )}
+
+        {validee && client && <MessageSuivi client={client} seance={s} />}
 
         <div className="navigation">
           <button className="gros-bouton principal" disabled={pdfEnCours} onClick={() => preparerPdf('voir')}>{pdfEnCours ? 'Préparation…' : '👁️ Voir le PDF'}</button>

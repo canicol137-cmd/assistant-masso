@@ -5,6 +5,7 @@ import { calculerAlertes } from '../donnees/alertes.js'
 import { QUESTIONS_SANTE, age } from '../donnees/questionnaire.js'
 import BlocAlertes from '../composants/BlocAlertes.jsx'
 import VisionneusePdf from '../composants/VisionneusePdf.jsx'
+import BriefSeance from '../composants/BriefSeance.jsx'
 import { seancesDuClient } from '../donnees/seances.js'
 import { lireReglages } from '../donnees/reglages.js'
 
@@ -59,6 +60,7 @@ export default function FicheClient({ id, surPlanSoin, surRenseigner, surEnvoyer
           <p className="info centre">Prévu la dernière fois : <strong>{seances[0].prochainRdv.quoi}</strong></p>
         )}
 
+        <BriefSeance client={c} seances={seances} />
         <button className="gros-bouton principal" onClick={surNouvelleSeance}>📝 Nouvelle séance</button>
         <div className="navigation">
           <button className="gros-bouton secondaire" onClick={surPlanSoin}>🧭 Plan de soin</button>
