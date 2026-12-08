@@ -9,9 +9,10 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource/comfortaa/400.css'
 import '@fontsource/comfortaa/700.css'
 import './styles.css'
+import { idDansAdresse } from './outils/lienCourt.js'
 
 const racine = createRoot(document.getElementById('root'))
-const idQuestionnaire = new URLSearchParams(window.location.search).get('questionnaire')
+const idQuestionnaire = idDansAdresse(window.location.search)
 
 if (idQuestionnaire) {
   const { default: QuestionnaireClient } = await import('./questionnaire/QuestionnaireClient.jsx')

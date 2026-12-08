@@ -2,6 +2,7 @@
 import { supabase } from './client.js'
 import { synchroActive } from './compte.js'
 import { ADRESSE_APP } from './config.js'
+import { uuidVersCourt } from '../outils/lienCourt.js'
 import { ajouterVersion, dernieresVersions } from '../donnees/base.js'
 import { coordonneesCompletes, lireReglages } from '../donnees/reglages.js'
 import { VERSION, texteLoi25, texteSoin } from '../donnees/consentements.js'
@@ -34,7 +35,7 @@ export async function creerInvitation({ prenom = '', clientId = null } = {}) {
     .insert({ infos, cle_publique: publique, cle_id: cleId, expire_le: expireLe }).select('id').single()
   if (error) throw new Error(error.message.includes('relation') ? "Il manque le script n° 2 dans Supabase (voir les instructions)." : error.message)
   await ajouterVersion('invitation', data.id, { prenom: prenom.trim(), clientId, envoyeLe: new Date().toISOString(), expireLe })
-  return { id: data.id, lien: `${ADRESSE_APP}?questionnaire=${data.id}`, nomTherapeute: r.nomTherapeute }
+  return { id: data.id, lien: `${ADRESSE_APP}?${uuidVersCourt(data.id)}`, nomTherapeute: r.nomTherapeute }
 }
 
 // Réponses reçues, pas encore importées, déchiffrées (avec l'invitation d'origine)
