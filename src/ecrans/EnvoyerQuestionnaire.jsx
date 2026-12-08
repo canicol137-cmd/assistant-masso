@@ -27,6 +27,8 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour }) {
     `Bonjour${prenom.trim() ? ' ' + prenom.trim() : ''}, voici le questionnaire de santé à remplir avant votre rendez-vous de massothérapie (environ 5 minutes, envoi sécurisé) : ${invitation.lien}\n\n${invitation.nomTherapeute}`
   const sujet = 'Questionnaire de santé avant votre massothérapie'
   const tel = telephone.replace(/[^\d+]/g, '')
+  // Téléphone ou tablette? (sur PC, le lien « texto » n'a souvent rien pour l'ouvrir)
+  const telephoneMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
 
   async function partager() {
     try {
@@ -65,12 +67,23 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour }) {
           <section className="carte">
             <h2>✅ Lien prêt — comment l'envoyer?</h2>
             <p className="texte-dictee">{message}</p>
-            <div className="liste-choix">
-              <a className="gros-bouton principal" href={`sms:${tel}?body=${encodeURIComponent(message)}`}>💬 Texto</a>
-              <a className="gros-bouton principal" href={`mailto:${courriel.trim()}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(message)}`}>✉️ Courriel</a>
-              {navigator.share && <button className="gros-bouton secondaire" onClick={partager}>📤 Autre (Messenger, WhatsApp…)</button>}
-              <button className="gros-bouton secondaire" onClick={copier}>{copie ? '✓ Copié!' : '📋 Copier le message'}</button>
-            </div>
+            {telephoneMobile ? (
+              <div className="liste-choix">
+                <a className="gros-bouton principal" href={`sms:${tel}?body=${encodeURIComponent(message)}`}>💬 Texto</a>
+                <a className="gros-bouton principal" href={`mailto:${courriel.trim()}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(message)}`}>✉️ Courriel</a>
+                {navigator.share && <button className="gros-bouton secondaire" onClick={partager}>📤 Autre (Messenger, WhatsApp…)</button>}
+                <button className="gros-bouton secondaire" onClick={copier}>{copie ? '✓ Copié!' : '📋 Copier le message'}</button>
+              </div>
+            ) : (
+              <div className="liste-choix">
+                {/* Sur PC : Gmail s'ouvre dans le navigateur avec le message déjà écrit */}
+                <a className="gros-bouton principal" target="_blank" rel="noreferrer"
+                  href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(courriel.trim())}&su=${encodeURIComponent(sujet)}&body=${encodeURIComponent(message)}`}>✉️ Envoyer avec Gmail</a>
+                <button className="gros-bouton secondaire" onClick={copier}>{copie ? '✓ Copié! Colle-le où tu veux (Ctrl+V)' : '📋 Copier le message'}</button>
+                <a className="lien centre" href={`mailto:${courriel.trim()}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(message)}`}>Ou avec ton logiciel de courriel</a>
+                <p className="info">💬 Pour l'envoyer par texto, crée le lien depuis ton téléphone (le texto s'ouvre directement).</p>
+              </div>
+            )}
             <p className="info">Quand le client aura répondu, tu verras « 📥 Nouveau questionnaire reçu » sur l'accueil.</p>
           </section>
         )}
