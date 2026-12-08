@@ -1,12 +1,31 @@
-// Une note de séance : tout le contenu, la dictée brute intacte, corriger, historique.
+// Une note de séance, présentée pour être lue en 10 secondes :
+// tuiles (motif, stress, inconfort) → soin en tableau → après la séance.
+// Seules les informations remplies sont affichées. La dictée brute reste intacte.
 import { useEffect, useState } from 'react'
 import { historiqueSeance } from '../donnees/seances.js'
-import { descriptionSoin } from '../donnees/manoeuvres.js'
+import { structureSoin } from '../donnees/manoeuvres.js'
 import { historiqueClient } from '../donnees/clients.js'
 import { lireReglages } from '../donnees/reglages.js'
+import TableauSoin from '../composants/TableauSoin.jsx'
 
 const dateFr = (iso) => new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' })
-const liste = (l) => (l?.length ? l.join(', ') : '—')
+
+// Une ligne « libellé : valeur », affichée seulement si la valeur existe
+function Ligne({ libelle, valeur }) {
+  if (!valeur || (Array.isArray(valeur) && !valeur.length)) return null
+  return <><dt>{libelle}</dt><dd>{Array.isArray(valeur) ? valeur.join(', ') : valeur}</dd></>
+}
+
+// Tuile « avant → après » sur 10
+function TuileScore({ nom, avant, apres }) {
+  const baisse = avant != null && apres != null ? avant - apres : null
+  return (
+    <div className="tuile">
+      <span className="valeur">{avant ?? '—'} <small>→</small> {apres ?? '—'}</span>
+      <span className="libelle">{nom} /10{baisse > 0 ? ` (−${baisse})` : ''}</span>
+    </div>
+  )
+}
 
 export default function DetailSeance({ id, surCorriger, surRetour }) {
   const [versions, setVersions] = useState(null)
@@ -20,6 +39,7 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
   if (!versions) return <p className="info centre">Chargement…</p>
   const s = versions.at(-1).contenu
   const validee = s.statut === 'validee'
+  const t = s.tensions || {}
 
   async function telechargerPdf() {
     setPdfEnCours(true)
@@ -44,39 +64,43 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
           {validee ? `🔒 Note validée le ${dateFr(s.valideeLe)}` : '📝 Brouillon (pas encore validée)'}
         </p>
 
+        <div className="tuiles">
+          <div className="tuile">
+            <span className="valeur petite">{s.raison || '—'}</span>
+            <span className="libelle">{s.duree} min</span>
+          </div>
+          <TuileScore nom="Stress" avant={s.avant.stress} apres={s.apres.stress} />
+          <TuileScore nom="Inconfort" avant={s.avant.inconfort} apres={s.apres.inconfort} />
+        </div>
+
         <section className="carte">
-          <p className="etiquette">— Avant —</p>
+          <p className="etiquette">— Avant le soin —</p>
           <dl className="resume">
-            <dt>Raison</dt><dd>{s.raison} · {s.duree} min</dd>
-            <dt>Stress</dt><dd>{s.avant.stress ?? '—'} → {s.apres.stress ?? '—'} /10</dd>
-            <dt>Inconfort</dt><dd>{s.avant.inconfort ?? '—'} → {s.apres.inconfort ?? '—'} /10</dd>
-            <dt>Zones à éviter</dt><dd>{s.avant.zonesAEviter || 'Aucune'}</dd>
-            <dt>Pression</dt><dd>{s.avant.pression || '—'}</dd>
-            {s.jour?.changement && <><dt>Changement santé</dt><dd>{s.jour.changement}</dd></>}
-            {s.raison === 'Tensions musculaires' && <>
-              <dt>Zone prioritaire</dt><dd>{s.tensions.zonePrioritaire || '—'}</dd>
-              <dt>Depuis</dt><dd>{s.tensions.depuis || '—'} {s.tensions.moment && `· ${s.tensions.moment.toLowerCase()}`}</dd>
-              <dt>Comment</dt><dd>{s.tensions.commentArrive || '—'}</dd>
-              <dt>Mouvements</dt><dd>{s.tensions.mouvements || '—'}</dd>
-              <dt>Zones connexes</dt><dd>{s.tensions.zonesConnexes.filter(Boolean).join(', ') || '—'}</dd>
-            </>}
+            <Ligne libelle="Zones à éviter" valeur={s.avant.zonesAEviter || 'Aucune'} />
+            <Ligne libelle="Pression" valeur={s.avant.pression} />
+            <Ligne libelle="Changement santé" valeur={s.jour?.changement} />
+            <Ligne libelle="Zone prioritaire" valeur={t.zonePrioritaire} />
+            <Ligne libelle="Depuis" valeur={[t.depuis, t.moment?.toLowerCase()].filter(Boolean).join(' · ')} />
+            <Ligne libelle="Comment" valeur={t.commentArrive} />
+            <Ligne libelle="Mouvements" valeur={t.mouvements} />
+            <Ligne libelle="Zones connexes" valeur={(t.zonesConnexes || []).filter(Boolean)} />
           </dl>
         </section>
 
         <section className="carte">
-          <p className="etiquette">— Description du soin —</p>
-          {(s.descriptionSoin ?? descriptionSoin(s)).split('\n').map((l, k) => <p key={k} className="paragraphe-soin">{l}</p>)}
+          <p className="etiquette">— Le soin —</p>
+          <TableauSoin sections={s.soinStructure ?? structureSoin(s)} />
         </section>
 
         <section className="carte">
-          <p className="etiquette">— Après —</p>
+          <p className="etiquette">— Après le soin —</p>
           <dl className="resume">
-            <dt>Constatations</dt><dd>{s.constatations || '—'}</dd>
-            <dt>Client</dt><dd>{s.commentaireClient || '—'}</dd>
-            <dt>Conseils</dt><dd>{liste(s.conseils)}</dd>
-            <dt>Prochain RDV</dt><dd>{[s.prochainRdv.quand, s.prochainRdv.quoi].filter(Boolean).join(' — ') || '—'}</dd>
-            {s.reference.vers && <><dt>Référence</dt><dd>{s.reference.vers}{s.reference.raison && ` — ${s.reference.raison}`}</dd></>}
-            {s.aSeRappeler && <><dt>💬 À se rappeler</dt><dd>{s.aSeRappeler}</dd></>}
+            <Ligne libelle="Constatations" valeur={s.constatations} />
+            <Ligne libelle="Client" valeur={s.commentaireClient} />
+            <Ligne libelle="Conseils" valeur={s.conseils} />
+            <Ligne libelle="Prochain RDV" valeur={[s.prochainRdv.quand, s.prochainRdv.quoi].filter(Boolean).join(' — ')} />
+            <Ligne libelle="Référence" valeur={s.reference.vers && [s.reference.vers, s.reference.raison].filter(Boolean).join(' — ')} />
+            <Ligne libelle="💬 À se rappeler" valeur={s.aSeRappeler} />
           </dl>
         </section>
 

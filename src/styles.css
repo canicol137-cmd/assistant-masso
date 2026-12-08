@@ -418,3 +418,15 @@ p.alerte { margin: 0; font-weight: 700; }
 .apercu-description { background: #f0f6ff; }
 .apercu-description p { margin: 0; line-height: 1.55; }
 .paragraphe-soin { margin: 0; line-height: 1.55; }
+
+/* Le soin en tableau */
+.tableau-soin { display: grid; gap: 14px; }
+.soin-section { display: grid; gap: 0; }
+.soin-titre { margin: 0 0 6px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--marine-doux); }
+.soin-ligne { display: grid; grid-template-columns: 38% 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--marine-pale); }
+.soin-ligne:last-child { border-bottom: 1px solid var(--marine-pale); }
+.soin-quoi { font-weight: 700; color: var(--marine); }
+.soin-detail { display: grid; gap: 3px; }
+.soin-comment { color: var(--texte); }
+.soin-ou { font-size: 0.85rem; color: var(--gris); }
+.tuile .valeur.petite { font-size: 0.85rem; line-height: 1.3; }

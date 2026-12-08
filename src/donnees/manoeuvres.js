@@ -56,7 +56,38 @@ export function categoriesIncompletes(s) {
   return manque
 }
 
-// ---------- LA description du soin, rédigée automatiquement ----------
+// ---------- Le soin en TABLEAU (pour un affichage lisible) ----------
+// Retourne des sections : [{ titre: 'Procubitus', lignes: [{ quoi: 'Effleurages', comment: 'général · en éventail',
+//   ou: 'dos, trapèzes supérieurs', cote: 'bilatéral' }] }, …]
+export function structureSoin(s) {
+  const sections = []
+  for (const position of ['procubitus', 'decubitus']) {
+    const cats = s.manoeuvres?.[position] || []
+    if (!cats.length) continue
+    const lignes = cats.map((cat) => {
+      if (cat === 'Routine du grand dos') return { quoi: 'Routine du grand dos', comment: 'activation du système parasympathique' }
+      const d = s.detail?.[position]?.[cat]
+      const ancienne = s.descriptions?.[position]?.[cat]?.trim()
+      return {
+        quoi: PLURIEL[cat] ?? cat,
+        comment: d?.manoeuvres?.length ? d.manoeuvres.join(' · ') : ancienne || '',
+        ou: d?.regions?.length ? d.regions.join(', ') : '',
+        cote: d?.regions?.length ? d.cote || '' : '',
+      }
+    })
+    sections.push({ titre: position === 'procubitus' ? 'Procubitus' : 'Décubitus', lignes })
+  }
+  const outils = (s.outils || []).map((o) => ({
+    quoi: o.nom === 'Huile essentielle' ? 'Huiles essentielles' : o.nom,
+    comment: o.nom === 'Huile essentielle' ? (s.huilesEssentielles || []).join(' · ') : '',
+    ou: o.ou || '',
+  }))
+  if (s.produits?.length) outils.push({ quoi: 'Huiles et produits', comment: s.produits.join(' · ') })
+  if (outils.length) sections.push({ titre: 'Outils et produits', lignes: outils })
+  return sections
+}
+
+// ---------- LA description du soin, rédigée automatiquement (texte suivi) ----------
 export function descriptionSoin(s) {
   const paragraphes = []
   for (const position of ['procubitus', 'decubitus']) {

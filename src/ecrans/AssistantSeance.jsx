@@ -12,7 +12,8 @@ import BlocAlertes from '../composants/BlocAlertes.jsx'
 import Echelle from '../composants/Echelle.jsx'
 import Puces from '../composants/Puces.jsx'
 import { HUILES_ESSENTIELLES, avertissementsHE } from '../donnees/huilesEssentielles.js'
-import { CATALOGUE, COTES, REGIONS, descriptionSoin } from '../donnees/manoeuvres.js'
+import { CATALOGUE, COTES, REGIONS, descriptionSoin, structureSoin } from '../donnees/manoeuvres.js'
+import TableauSoin from '../composants/TableauSoin.jsx'
 
 const NOMS_ETAPES = ['Avant', 'Dictée', 'Soins', 'Après', 'Valider']
 
@@ -62,13 +63,12 @@ function Choix({ libelle, options, valeur, surChangement, format = (o) => o }) {
   )
 }
 
-// La description du soin, rédigée automatiquement à partir de tes cases cochées
+// Aperçu du soin en tableau, construit à partir de tes cases cochées
 function ApercuDescription({ s }) {
-  const texte = descriptionSoin(s)
   return (
     <section className="carte apercu-description">
-      <p className="etiquette">— Description du soin (s'écrit toute seule) —</p>
-      {texte ? texte.split('\n').map((l, i) => <p key={i}>{l}</p>) : <p className="info">Coche des manœuvres et des régions : la description apparaîtra ici.</p>}
+      <p className="etiquette">— Ta note de soin (s'écrit toute seule) —</p>
+      <TableauSoin sections={structureSoin(s)} />
     </section>
   )
 }
@@ -161,6 +161,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
       const { id: _id, version, enregistreLe, ...contenu } = s
       contenu.statut = valider ? 'validee' : 'brouillon'
       contenu.descriptionSoin = descriptionSoin(s) // la description rédigée automatiquement
+      contenu.soinStructure = structureSoin(s) // la même, en tableau (figée à l'enregistrement)
       if (valider && !contenu.valideeLe) contenu.valideeLe = new Date().toISOString()
       // On retient les huiles et produits pour les proposer la prochaine fois
       const nouveauxHE = s.huilesEssentielles.filter((h) => !reglages.huilesEssentiellesConnues.includes(h))

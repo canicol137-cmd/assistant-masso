@@ -2,7 +2,7 @@
 // Le PDF est fabriqué SUR l'appareil (rien n'est envoyé en ligne), puis téléchargé.
 // Ne contient JAMAIS la dictée brute ni les notes « À se rappeler » (personnelles).
 import { QUESTIONS_SANTE, age } from '../donnees/questionnaire.js'
-import { descriptionSoin } from '../donnees/manoeuvres.js'
+import { structureSoin } from '../donnees/manoeuvres.js'
 
 const MARINE = [6, 32, 91]
 const GRIS = [90, 101, 130]
@@ -98,6 +98,52 @@ async function creerDocument(titre, client, reglages) {
       doc.setFont('helvetica', 'normal').setTextColor(30, 30, 30).text(lignes, MARGE + 48, y)
       y += nb * 4.4 + 1.5
     },
+    // Comme « ligne », mais n'affiche rien si la valeur est vide (moins d'encombrement)
+    ligneSi(libelle, valeur) {
+      const v = Array.isArray(valeur) ? valeur.filter(Boolean).join(', ') : valeur
+      if (v && String(v).trim()) this.ligne(libelle, v)
+    },
+    // Trois tuiles encadrées côte à côte : [titre, valeur, sous-titre]
+    tuiles(liste) {
+      place(20)
+      const l = (LARGEUR - 8) / liste.length
+      liste.forEach(([titre, valeur, sous], i) => {
+        const x = MARGE + i * (l + 4)
+        doc.setFillColor(240, 244, 251).setDrawColor(220, 228, 242).roundedRect(x, y, l, 17, 2.5, 2.5, 'FD')
+        doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...GRIS).text(propre(titre).toUpperCase(), x + l / 2, y + 5, { align: 'center' })
+        doc.setFont('helvetica', 'bold').setFontSize(12).setTextColor(...MARINE).text(propre(valeur), x + l / 2, y + 11, { align: 'center' })
+        if (sous) doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...GRIS).text(propre(sous), x + l / 2, y + 15, { align: 'center' })
+      })
+      y += 22
+    },
+    // Le soin en tableau : sous-titre (PROCUBITUS…), puis catégorie en gras | manœuvres + « Où : … »
+    tableauSoin(sections) {
+      for (const sec of sections) {
+        place(12)
+        doc.setFont('helvetica', 'bold').setFontSize(8.5).setTextColor(...GRIS).text(propre(sec.titre).toUpperCase(), MARGE, y)
+        y += 4
+        for (const l of sec.lignes) {
+          doc.setFont('helvetica', 'normal').setFontSize(9.5)
+          const comment = l.comment ? doc.splitTextToSize(propre(l.comment), LARGEUR - 50) : []
+          doc.setFontSize(8.5)
+          const ou = l.ou || l.cote ? doc.splitTextToSize('Où : ' + propre([l.ou, l.cote].filter(Boolean).join(' · ')), LARGEUR - 50) : []
+          doc.setFont('helvetica', 'bold').setFontSize(9.5)
+          const quoi = doc.splitTextToSize(propre(l.quoi), 45)
+          const h = Math.max(quoi.length * 4.4, comment.length * 4.4 + ou.length * 4) + 3
+          place(h + 1)
+          doc.setDrawColor(225, 231, 243).setLineWidth(0.2).line(MARGE, y - 3.2, 210 - MARGE, y - 3.2)
+          doc.setTextColor(...MARINE).text(quoi, MARGE, y)
+          let yy = y
+          if (comment.length) {
+            doc.setFont('helvetica', 'normal').setFontSize(9.5).setTextColor(30, 30, 30).text(comment, MARGE + 48, yy)
+            yy += comment.length * 4.4
+          }
+          if (ou.length) doc.setFont('helvetica', 'normal').setFontSize(8.5).setTextColor(...GRIS).text(ou, MARGE + 48, yy)
+          y += h
+        }
+        y += 2
+      }
+    },
     // Texte en pleine largeur (la description du soin), un paragraphe par ligne
     paragraphe(texte) {
       doc.setFont('helvetica', 'normal').setFontSize(9.5).setTextColor(30, 30, 30)
@@ -127,32 +173,33 @@ async function creerDocument(titre, client, reglages) {
 }
 
 // ---------- Note de séance ----------
+// Lisible en 10 secondes : tuiles (motif, stress, inconfort) → avant → soin en tableau → après.
+// Seules les informations remplies sont imprimées.
 export async function pdfSeance(client, s, reglages) {
-  const e = await creerDocument('Note de séance — soin en massothérapie', client, reglages)
-  e.section('Séance')
-  e.ligne('Date', dateFr(s.date))
-  e.ligne('Motif', s.raison)
-  e.ligne('Durée', `${s.duree} min`)
-  e.ligne('Stress', `avant ${s.avant.stress ?? '—'}/10, après ${s.apres.stress ?? '—'}/10`)
-  e.ligne('Inconfort', `avant ${s.avant.inconfort ?? '—'}/10, après ${s.apres.inconfort ?? '—'}/10`)
+  const e = await creerDocument(`Note de séance — ${dateFr(s.date)}`, client, reglages)
+  const score = (a, b) => `${a ?? '—'}  >  ${b ?? '—'}`
+  e.tuiles([
+    ['Motif', s.raison || '—', `${s.duree} min`],
+    ['Stress /10', score(s.avant.stress, s.apres.stress), 'avant  >  après'],
+    ['Inconfort /10', score(s.avant.inconfort, s.apres.inconfort), 'avant  >  après'],
+  ])
+  const t = s.tensions || {}
+  e.section('Avant le soin')
   e.ligne('Zones à ne pas masser', s.avant.zonesAEviter || 'Aucune')
-  e.ligne('Pression désirée', s.avant.pression)
-  if (s.jour?.changement) e.ligne('Changement de santé', s.jour.changement)
-  if (s.raison === 'Tensions musculaires') {
-    e.section('Tensions musculaires')
-    e.ligne('Zone prioritaire', s.tensions.zonePrioritaire)
-    e.ligne('Depuis', [s.tensions.depuis, s.tensions.moment].filter(Boolean).join(' — '))
-    e.ligne('Comment', s.tensions.commentArrive)
-    e.ligne('Mouvements', s.tensions.mouvements)
-    e.ligne('Zones connexes', s.tensions.zonesConnexes.filter(Boolean).join(', '))
-  }
-  e.section('Soins')
-  e.paragraphe(s.descriptionSoin ?? descriptionSoin(s))
-  e.section('Après la séance')
-  e.ligne('Constatations', s.constatations)
-  e.ligne('Commentaire du client', s.commentaireClient)
-  e.ligne('Conseils', s.conseils.join(', '))
-  e.ligne('Prochain rendez-vous', [s.prochainRdv.quand, s.prochainRdv.quoi].filter(Boolean).join(' — '))
+  e.ligneSi('Pression désirée', s.avant.pression)
+  e.ligneSi('Changement de santé', s.jour?.changement)
+  e.ligneSi('Zone prioritaire', t.zonePrioritaire)
+  e.ligneSi('Depuis', [t.depuis, t.moment?.toLowerCase()].filter(Boolean).join(' · '))
+  e.ligneSi("Comment c'est arrivé", t.commentArrive)
+  e.ligneSi('Mouvements', t.mouvements)
+  e.ligneSi('Zones connexes', (t.zonesConnexes || []).filter(Boolean))
+  e.section('Le soin')
+  e.tableauSoin(s.soinStructure ?? structureSoin(s))
+  e.section('Après le soin')
+  e.ligneSi('Constatations', s.constatations)
+  e.ligneSi('Commentaire du client', s.commentaireClient)
+  e.ligneSi('Conseils', s.conseils)
+  e.ligneSi('Prochain rendez-vous', [s.prochainRdv.quand, s.prochainRdv.quoi].filter(Boolean).join(' — '))
   if (s.reference?.vers) e.ligne('Référence', [s.reference.vers, s.reference.raison].filter(Boolean).join(' — '))
 
   const etat = s.statut === 'validee' ? `Note validée le ${dateFr(s.valideeLe)}` : 'BROUILLON — note non validée'
