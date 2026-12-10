@@ -2,6 +2,7 @@
 // Ils sont rangés comme une écriture chiffrée : ils se synchronisent donc
 // entre ton téléphone et ton PC, et chaque changement garde un historique.
 import { ajouterVersion, dernieresVersions } from './base.js'
+import { INFOS_LIEUX_PAR_DEFAUT } from './infosLieux.js'
 
 const TYPE = 'reglages'
 const ID = '00000000-0000-4000-8000-000000000001' // toujours le même identifiant
@@ -18,6 +19,7 @@ export const REGLAGES_PAR_DEFAUT = {
   nomClinique: '',
   courrielPro: '',
   telephonePro: '',
+  infosLieux: INFOS_LIEUX_PAR_DEFAUT, // texte ajouté au courriel selon le lieu du rendez-vous
   // Tes ajouts aux listes de la note de séance (nouvelles techniques apprises, etc.)
   manoeuvresPerso: [],
   outilsPerso: [],

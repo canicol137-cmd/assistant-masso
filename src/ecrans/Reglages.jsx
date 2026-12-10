@@ -16,6 +16,8 @@ export default function Reglages({ surRetour, surChangerPhrase }) {
   const [coord, setCoord] = useState(null) // coordonnées professionnelles
   const [messageCoord, setMessageCoord] = useState('')
   const [ia, setIa] = useState(null) // coût de l'IA ce mois-ci
+  const [infosLieux, setInfosLieux] = useState([]) // texte ajouté au courriel selon le lieu
+  const [messageLieux, setMessageLieux] = useState('')
 
   useEffect(() => {
     resumeMois().then(setIa)
@@ -23,6 +25,7 @@ export default function Reglages({ surRetour, surChangerPhrase }) {
       setTarif(versChamp(r.tarifCents))
       setPctFrais(String(r.pctFraisClinique))
       setPctImpot(r.pctImpot == null ? '' : String(r.pctImpot))
+      setInfosLieux(r.infosLieux || [])
       setCoord({ nomTherapeute: r.nomTherapeute, numeroMembre: r.numeroMembre, nomClinique: r.nomClinique, courrielPro: r.courrielPro, telephonePro: r.telephonePro })
     })
   }, [])
@@ -38,6 +41,12 @@ export default function Reglages({ surRetour, surChangerPhrase }) {
       <input type={type} value={coord?.[cle] ?? ''} onChange={(e) => setCoord({ ...coord, [cle]: e.target.value })} />
     </label>
   )
+
+  async function enregistrerLieux() {
+    await enregistrerReglages({ infosLieux: infosLieux.filter((i) => i.lieu.trim()).map((i) => ({ lieu: i.lieu.trim(), texte: i.texte })) })
+    setMessageLieux('✅ Enregistré.')
+  }
+  const majLieu = (n, champs) => setInfosLieux(infosLieux.map((i, j) => (j === n ? { ...i, ...champs } : i)))
 
   async function choisir(minutes) {
     choisirDelaiVerrouillage(minutes)
@@ -73,6 +82,21 @@ export default function Reglages({ surRetour, surChangerPhrase }) {
           {champCoord('telephonePro', 'Téléphone professionnel', 'tel')}
           <button className="gros-bouton principal" onClick={enregistrerCoord}>Enregistrer</button>
           {messageCoord && <p className="info">{messageCoord}</p>}
+        </section>
+
+        <section className="carte">
+          <h2>📍 Infos par lieu de rendez-vous</h2>
+          <p className="info">Ce texte s'ajoute automatiquement au courriel du questionnaire quand tu choisis ce lieu (accès, stationnement, réservation en ligne…). Écris {'{therapeute}'} pour ton nom comme dans Medexa.</p>
+          {infosLieux.map((i, n) => (
+            <div key={n} className="bloc-categorie">
+              <label className="champ">Lieu<input value={i.lieu} onChange={(e) => majLieu(n, { lieu: e.target.value })} /></label>
+              <label className="champ">Texte ajouté au courriel<textarea rows={8} value={i.texte} onChange={(e) => majLieu(n, { texte: e.target.value })} /></label>
+              <button className="lien" onClick={() => setInfosLieux(infosLieux.filter((_, j) => j !== n))}>Retirer ce lieu</button>
+            </div>
+          ))}
+          <button className="gros-bouton secondaire" onClick={() => setInfosLieux([...infosLieux, { lieu: '', texte: '' }])}>+ Ajouter un lieu</button>
+          <button className="gros-bouton principal" onClick={enregistrerLieux}>Enregistrer</button>
+          {messageLieux && <p className="info">{messageLieux}</p>}
         </section>
 
         <section className="carte">

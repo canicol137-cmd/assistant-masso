@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { creerInvitation } from '../synchro/questionnaires.js'
 import { enregistrerReglages, lireReglages } from '../donnees/reglages.js'
+import { infosDuLieu } from '../donnees/infosLieux.js'
 import { copierSignature, dateHeureRdv, lienGmail } from '../outils/courriel.js'
 
 export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surReconnecter }) {
@@ -68,6 +69,7 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surR
     [quandCourt && `Rendez-vous : ${quandCourt}`, lieu.trim() && `Lieu : ${lieu.trim()}`].filter(Boolean).join('\n'),
     `Pour remplir le questionnaire :\n${invitation.lien}`,
     "Ce lien est personnel et sécurisé : il est valide 14 jours et ne peut être utilisé qu'une seule fois. Vos réponses demeurent confidentielles.",
+    infosDuLieu(lieu, r.infosLieux, r.nomTherapeute), // accès, stationnement, réservation en ligne… (selon le lieu)
     "N'hésitez pas à me contacter si vous avez des questions.",
     'Au plaisir de vous rencontrer,',
     signature,
