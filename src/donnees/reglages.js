@@ -34,8 +34,12 @@ export async function lireReglages() {
   const [r] = await dernieresVersions(TYPE)
   // eslint-disable-next-line no-unused-vars
   const { id, version, enregistreLe, ...valeurs } = r || {}
-  return { ...REGLAGES_PAR_DEFAUT, ...valeurs }
+  const r2 = { ...REGLAGES_PAR_DEFAUT, ...valeurs }
+  return { ...r2, courrielPro: nettoyerCourriel(r2.courrielPro) }
 }
+
+// Faute de frappe fréquente au téléphone : « nom,famille@gmail,com » → « nom.famille@gmail.com »
+export const nettoyerCourriel = (c) => (c || '').trim().replace(/\s+/g, '').replace(/,/g, '.').toLowerCase()
 
 export async function enregistrerReglages(changements) {
   const actuels = await lireReglages()

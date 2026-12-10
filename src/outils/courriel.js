@@ -1,6 +1,10 @@
 // Lien Gmail (sur PC) qui ouvre la rédaction dans TON COMPTE PRO (authuser = courriel pro),
 // pour que ta signature professionnelle s'ajoute toute seule.
-export function lienGmail({ de, a, sujet, corps }) {
+const propre = (c) => (c || '').trim().replace(/\s+/g, '').replace(/,/g, '.')
+
+export function lienGmail({ de: deBrut, a: aBrut, sujet, corps }) {
+  const de = propre(deBrut)
+  const a = propre(aBrut)
   const e = encodeURIComponent // (%20 pour les espaces : Gmail n'aime pas toujours les « + »)
   return `https://mail.google.com/mail/?${de ? `authuser=${e(de)}&` : ''}view=cm&fs=1&to=${e(a || '')}&su=${e(sujet || '')}&body=${e(corps || '')}`
 }
