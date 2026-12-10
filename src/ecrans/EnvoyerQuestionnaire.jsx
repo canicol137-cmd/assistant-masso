@@ -42,13 +42,38 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surR
     setOccupe(false)
   }
 
-  const quand = dateHeureRdv(rdvDate, rdvHeure)
-  const rdv = `votre rendez-vous de massothérapie${quand ? ` ${quand}` : ''}${lieu.trim() ? `, à ${lieu.trim()}` : ''}`
-  const corpsMessage = invitation &&
-    `Bonjour${prenom.trim() ? ' ' + prenom.trim() : ''}, voici le questionnaire de santé à remplir avant ${rdv} (environ 5 minutes, envoi sécurisé) : ${invitation.lien}`
-  // Texto : on signe avec ton nom. Courriel Gmail : ta signature pro s'ajoute toute seule.
-  const message = invitation && `${corpsMessage}\n\n${invitation.nomTherapeute}`
-  const sujet = 'Questionnaire de santé avant votre massothérapie'
+  const quand = dateHeureRdv(rdvDate, rdvHeure) // « le jeudi 17 décembre à 10 h 30 »
+  const quandCourt = quand.replace(/^le /, '').replace(/^./, (c) => c.toUpperCase()) // « Jeudi 17 décembre à 10 h 30 »
+  const bonjour = `Bonjour${prenom.trim() ? ' ' + prenom.trim() : ''},`
+  const r = reglages || {}
+  const signature = [
+    r.nomTherapeute,
+    `Massothérapeute${r.numeroMembre ? `, membre du RMPQ (n° ${r.numeroMembre})` : ''}`,
+    r.nomClinique,
+    [r.telephonePro, r.courrielPro].filter(Boolean).join(' · '),
+  ].filter(Boolean).join('\n')
+
+  // TEXTO : court, sur quelques lignes
+  const message = invitation && [
+    bonjour,
+    `Voici votre questionnaire de santé à remplir avant votre massothérapie${quand ? ` ${quand}` : ''}${lieu.trim() ? ` (${lieu.trim()})` : ''}. Environ 5 minutes, lien sécurisé :`,
+    invitation.lien,
+    `Merci et à bientôt!\n${r.nomTherapeute || invitation.nomTherapeute}`,
+  ].join('\n\n')
+
+  // COURRIEL : présentation professionnelle, avec signature
+  const courrielTexte = invitation && [
+    bonjour,
+    "Afin de bien préparer votre séance de massothérapie, je vous invite à remplir votre questionnaire de santé ainsi que les formulaires de consentement en ligne. Cela prend environ 5 minutes.",
+    [quandCourt && `Rendez-vous : ${quandCourt}`, lieu.trim() && `Lieu : ${lieu.trim()}`].filter(Boolean).join('\n'),
+    `Pour remplir le questionnaire :\n${invitation.lien}`,
+    "Ce lien est personnel et sécurisé : il est valide 14 jours et ne peut être utilisé qu'une seule fois. Vos réponses demeurent confidentielles.",
+    "N'hésitez pas à me contacter si vous avez des questions.",
+    'Au plaisir de vous rencontrer,',
+    signature,
+  ].filter(Boolean).join('\n\n')
+  const corpsMessage = courrielTexte
+  const sujet = `Votre questionnaire de santé${quandCourt ? ` – rendez-vous du ${quandCourt.split(' à ')[0].toLowerCase()}` : ' – massothérapie'}`
   const tel = telephone.replace(/[^\d+]/g, '')
   // Téléphone ou tablette? (sur PC, le lien « texto » n'a souvent rien pour l'ouvrir)
   const telephoneMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
@@ -103,10 +128,10 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surR
             {telephoneMobile ? (
               <div className="liste-choix">
                 <a className="gros-bouton principal" href={`sms:${tel}?body=${encodeURIComponent(message)}`}>💬 Texto</a>
-                <a className="gros-bouton principal" href={`mailto:${courriel.trim()}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(message)}`}>✉️ Courriel</a>
+                <a className="gros-bouton principal" href={`mailto:${courriel.trim()}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(courrielTexte)}`}>✉️ Courriel</a>
                 {navigator.share && <button className="gros-bouton secondaire" onClick={partager}>📤 Autre (Messenger, WhatsApp…)</button>}
                 <button className="gros-bouton secondaire" onClick={copier}>{copie ? '✓ Copié!' : '📋 Copier le message'}</button>
-                {reglages?.courrielPro && <p className="info">✉️ Dans Gmail, vérifie que « De » est bien {reglages.courrielPro} (ta signature pro s'ajoutera).</p>}
+                {reglages?.courrielPro && <p className="info">✉️ Dans Gmail, vérifie que « De » est bien {reglages.courrielPro}.</p>}
               </div>
             ) : (
               <div className="liste-choix">
@@ -114,7 +139,7 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surR
                 <a className="gros-bouton principal" target="_blank" rel="noreferrer"
                   href={lienGmail({ de: reglages?.courrielPro, a: courriel.trim(), sujet, corps: corpsMessage })}>✉️ Envoyer avec Gmail ({reglages?.courrielPro || 'compte pro'})</a>
                 <button className="gros-bouton secondaire" onClick={copier}>{copie ? '✓ Copié! Colle-le où tu veux (Ctrl+V)' : '📋 Copier le message'}</button>
-                <a className="lien centre" href={`mailto:${courriel.trim()}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(message)}`}>Ou avec ton logiciel de courriel</a>
+                <a className="lien centre" href={`mailto:${courriel.trim()}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(courrielTexte)}`}>Ou avec ton logiciel de courriel</a>
                 <p className="info">💬 Pour l'envoyer par texto, crée le lien depuis ton téléphone (le texto s'ouvre directement).</p>
               </div>
             )}

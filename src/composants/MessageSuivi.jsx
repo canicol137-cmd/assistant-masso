@@ -64,7 +64,7 @@ export default function MessageSuivi({ client, seance }) {
             {courrielPermis && (mobile
               ? <a className="gros-bouton principal" href={`mailto:${courriel}?subject=${encodeURIComponent(SUJET)}&body=${corps}`}>✉️ Courriel</a>
               : <a className="gros-bouton principal" target="_blank" rel="noreferrer"
-                  href={lienGmail({ de: courrielPro, a: courriel, sujet: SUJET, corps: signature && message.endsWith(signature) ? message.slice(0, -signature.length).trim() : message })}>✉️ Envoyer avec Gmail ({courrielPro || 'compte pro'})</a>)}
+                  href={lienGmail({ de: courrielPro, a: courriel, sujet: SUJET, corps: message })}>✉️ Envoyer avec Gmail ({courrielPro || 'compte pro'})</a>)}
             <button className="gros-bouton secondaire" onClick={copier}>{copie ? '✓ Copié!' : '📋 Copier le message'}</button>
             <button className="lien centre" onClick={rediger} disabled={etat === 'en-cours'}>↻ Rédiger un autre message</button>
             <CoutEstime tache="conseils" />
