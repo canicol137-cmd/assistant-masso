@@ -6,6 +6,7 @@ import { QUESTIONS_SANTE, age } from '../donnees/questionnaire.js'
 import BlocAlertes from '../composants/BlocAlertes.jsx'
 import VisionneusePdf from '../composants/VisionneusePdf.jsx'
 import BriefSeance from '../composants/BriefSeance.jsx'
+import { aConfirmer } from '../donnees/aConfirmer.js'
 import { seancesDuClient } from '../donnees/seances.js'
 import { lireReglages } from '../donnees/reglages.js'
 
@@ -49,6 +50,20 @@ export default function FicheClient({ id, surPlanSoin, surRenseigner, surEnvoyer
         <p className="info centre">{age(c.dateNaissance)} ans · {c.sexe} · code {c.code}</p>
 
         <BlocAlertes alertes={alertes} />
+
+        {aConfirmer(c).length > 0 && (
+          <section className="carte rappel">
+            <p className="etiquette">— ❓ À confirmer au prochain rendez-vous —</p>
+            <ul className="liste-simple">{aConfirmer(c).map((t) => <li key={t}>{t}</li>)}</ul>
+            <button className="lien" onClick={() => surMettreAJour(c)}>✏️ Compléter le dossier</button>
+          </section>
+        )}
+        {c.notesMedexa && (
+          <section className="carte">
+            <p className="etiquette">— Évaluation de la douleur (Medexa) —</p>
+            <p>{c.notesMedexa}</p>
+          </section>
+        )}
 
         {seances.find((x) => x.aSeRappeler?.trim()) && (
           <section className="carte rappel">

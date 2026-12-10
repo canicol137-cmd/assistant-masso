@@ -6,6 +6,7 @@ import { calculerAlertes } from '../donnees/alertes.js'
 import { age } from '../donnees/questionnaire.js'
 import { structureSoin } from '../donnees/manoeuvres.js'
 import { noterUsage } from '../donnees/usageIA.js'
+import { aConfirmer } from '../donnees/aConfirmer.js'
 
 // Prix du modèle (Claude Haiku 5.5, $ US par million de jetons) — pour t'afficher le coût réel
 export const PRIX = { entree: 0.1, sortie: 0.5 }
@@ -39,6 +40,8 @@ export function portraitClient(c) {
     pression: c.pression,
     loisirs: (c.loisirsListe || []).map((l) => `${l.nom}${l.frequence ? ` (${l.frequence})` : ''}`),
     alertesDeSecurite: calculerAlertes(c).map((a) => a.texte),
+    resumeDouleurMedexa: c.notesMedexa ? anonymiser(c.notesMedexa, c) : undefined,
+    aConfirmerAuProchainRendezVous: aConfirmer(c),
   }
 }
 

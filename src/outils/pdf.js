@@ -3,6 +3,7 @@
 // Ne contient JAMAIS la dictée brute ni les notes « À se rappeler » (personnelles).
 import { QUESTIONS_SANTE, age } from '../donnees/questionnaire.js'
 import { structureSoin } from '../donnees/manoeuvres.js'
+import { NIVEAUX, calculerAlertes } from '../donnees/alertes.js'
 
 const MARINE = [6, 32, 91]
 const GRIS = [90, 101, 130]
@@ -306,7 +307,17 @@ export async function pdfSeance(client, s, reglages, historique = []) {
 // ---------- Questionnaire de santé ----------
 export async function pdfQuestionnaire(client, reglages) {
   const c = client
-  const e = await creerDocument('Questionnaire de santé', c, reglages)
+  // Pensé pour Medexa : titre et nom de fichier faciles à retrouver, et un résumé
+  // « En bref » en premier pour la secrétaire et les autres professionnels de la clinique.
+  const e = await creerDocument('Dossier Massothérapie — Questionnaire de santé', c, reglages)
+  const alertes = calculerAlertes(c).filter((a) => a.niveau !== 'obligatoire') // (consentements : vus plus bas)
+  const ouis = QUESTIONS_SANTE.filter((q) => c.sante?.[q.id]?.oui === true)
+  e.section("En bref pour l'équipe")
+  e.ligne('Motif', c.motif)
+  e.ligne('Conditions de santé', ouis.length ? ouis.map((q) => q.texte + (c.sante[q.id].precision ? ` (${c.sante[q.id].precision})` : '')).join(' · ') : 'Aucune déclarée')
+  e.ligne('Précautions', alertes.length ? alertes.map((a) => `${NIVEAUX[a.niveau].titre} : ${a.texte}`).join(' · ') : 'Aucune')
+  e.ligne('Zones à ne pas masser', c.zonesAEviter == null ? 'À confirmer' : c.zonesAEviter || 'Aucune')
+
   e.section('Identité et coordonnées')
   e.ligne('Sexe', c.sexe)
   e.ligne('Adresse', [c.adresse, c.ville, c.codePostal].filter(Boolean).join(', '))
@@ -331,7 +342,7 @@ export async function pdfQuestionnaire(client, reglages) {
   e.section('Motif et préférences')
   e.ligne('Motif de consultation', c.motif)
   e.ligne('Objectifs', c.objectifs)
-  e.ligne('Zones à ne pas masser', c.zonesAEviter || 'Aucune')
+  e.ligneSi('Évaluation de la douleur', c.notesMedexa)
   e.ligne('Pression désirée', c.pression)
   if (c.inapte) e.ligne('Représentant légal', c.representant)
 
@@ -342,5 +353,6 @@ export async function pdfQuestionnaire(client, reglages) {
   e.ligne('Consentement au soin', c.consentements?.soin ? `signé le ${dateFr(c.consentements.soin.signeLe)}` : 'non signé')
 
   const date = (c.questionnaireSigneLe || new Date().toISOString()).slice(0, 10)
-  return e.terminer(`${date}_${initiales(c)}_Questionnaire.pdf`, `Questionnaire de santé · ${reglages.nomTherapeute}`)
+  const fichier = (t) => (t || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-|-$/g, '')
+  return e.terminer(`${fichier(c.nom).toUpperCase()}_${fichier(c.prenom)}_Questionnaire-sante-Massotherapie_${date}.pdf`, `Dossier Massothérapie — Questionnaire de santé · ${reglages.nomTherapeute}`)
 }

@@ -83,7 +83,7 @@ const FormatBrief = z.object({
   resume: z.string().describe("Où en est le client, en 2 ou 3 phrases (motif, évolution des scores, ce qui a aidé)."),
   aSurveiller: z.array(z.string()).describe("Points de sécurité ou de vigilance pour aujourd'hui (tirés des alertes et de l'historique)."),
   deroulementSuggere: z.array(z.string()).describe("Déroulement suggéré, dans l'ordre (ex. routine du grand dos ~20 min, zone prioritaire max 20 min, zones connexes ~20 min, outils HE → rubéfiant → brosse)."),
-  questionsAPoser: z.array(z.string()).describe("2 ou 3 questions cliniques à poser en début de séance pour mesurer l'évolution."),
+  questionsAPoser: z.array(z.string()).describe("2 ou 3 questions cliniques à poser en début de séance pour mesurer l'évolution. Si aConfirmerAuProchainRendezVous n'est pas vide, ajoute d'abord une question simple qui regroupe ces éléments à compléter au dossier."),
 });
 
 // ---------- Tâche 5 : remplir les cases à partir de la dictée ----------
@@ -108,12 +108,34 @@ const FormatCases = z.object({
   prochainRdvQuoi: z.string(),
 });
 
+// ---------- Tâche 7 : questionnaire Medexa → mon questionnaire ----------
+const FormatMedexa = z.object({
+  motif: z.string().describe("Raison(s) de la rencontre, en langage d'observation. Chaîne vide si absent."),
+  objectifs: z.string().describe("Objectifs du client s'ils sont exprimés, sinon chaîne vide."),
+  loisirs: z.array(z.object({ nom: z.string(), frequence: z.string() })).describe("Activités physiques ou loisirs mentionnés; vide si rien."),
+  sante: z.array(z.object({
+    id: z.string().describe("id d'une question de ma liste"),
+    reponse: z.enum(["oui", "non", "inconnu"]),
+    details: z.array(z.string()).describe("ids de détails de cette question, seulement s'ils sont clairement mentionnés"),
+    precision: z.string(),
+  })).describe("UNE entrée par question de ma liste, dans le même ordre."),
+  resumeDouleur: z.string().describe("Résumé court de l'évaluation de la douleur de Medexa : apparition, depuis quand, horaire, sensation, intensité /10, posture de travail et de sommeil, déclencheurs, soulagement, consultations. Chaîne vide si rien."),
+});
+
 // ---------- Tâche 6 : message de conseils au client ----------
 const FormatConseils = z.object({
   message: z.string().describe("Court message chaleureux et professionnel au client (vouvoiement, 400 à 700 caractères) : remerciement, 1 ou 2 conseils simples tirés de la séance qui se glissent dans la routine du client, rappel du prochain rendez-vous s'il est prévu. Commence par « Bonjour {prenom}, » (garde {prenom} tel quel) et termine sans signature."),
 });
 
 const TACHES: Record<string, { consigne: string; format: z.ZodTypeAny; max: number }> = {
+  medexa: {
+    consigne: `Voici la partie santé d'un questionnaire rempli dans le logiciel Medexa de la clinique (sans nom ni coordonnées), et la liste des questions de MON questionnaire de santé. Classe l'information dans mes cases.
+- « oui » seulement si l'information le dit clairement (condition cochée dans ÉTAT DE SANTÉ, médicament nommé, chirurgie décrite…). Dans ÉTAT DE SANTÉ, Medexa n'imprime que les cases cochées.
+- « non » seulement si c'est clairement nié (ex. « Chirurgie : Aucune », « Accident : Aucun »).
+- Sinon « inconnu » : le massothérapeute le demandera au client. Ne devine jamais.
+- La précision reprend ce qui est écrit (ex. le nom des médicaments, la condition), en langage d'observation.`,
+    format: FormatMedexa, max: 4000,
+  },
   brief: {
     consigne: "Prépare un brief de 30 secondes à lire juste AVANT la séance d'aujourd'hui, à partir du dossier pseudonymisé et des dernières séances.",
     format: FormatBrief, max: 3000,

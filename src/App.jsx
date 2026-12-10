@@ -28,6 +28,7 @@ import ListeRevenus from './ecrans/ListeRevenus.jsx'
 import DetailRevenu from './ecrans/DetailRevenu.jsx'
 import MesRencontres from './ecrans/MesRencontres.jsx'
 import ImporterRencontre from './ecrans/ImporterRencontre.jsx'
+import ImporterMedexa from './ecrans/ImporterMedexa.jsx'
 import { delaiVerrouillageMinutes } from './parametres.js'
 import { demarrerSession, prolongerSession, reprendreSession, terminerSession } from './securite/session.js'
 
@@ -155,7 +156,7 @@ export default function App() {
   else if (ecran.nom === 'importerQuestionnaire')
     contenu = <ImporterQuestionnaire surRetour={retour} surOuvrirClient={(id) => { changerPile([ACCUEIL]); naviguer({ nom: 'ficheClient', id }) }} />
   else if (ecran.nom === 'clients')
-    contenu = <ListeClients surOuvrir={(id) => naviguer({ nom: 'ficheClient', id })} surNouveau={() => naviguer({ nom: 'client' })} surEnvoyer={() => naviguer({ nom: 'envoyerQuestionnaire' })} surRetour={retour} />
+    contenu = <ListeClients surOuvrir={(id) => naviguer({ nom: 'ficheClient', id })} surNouveau={() => naviguer({ nom: 'client' })} surEnvoyer={() => naviguer({ nom: 'envoyerQuestionnaire' })} surMedexa={() => naviguer({ nom: 'importerMedexa' })} surRetour={retour} />
   else if (ecran.nom === 'client')
     contenu = <AssistantClient key={ecran.id ?? 'nouveau'} id={ecran.id} initial={ecran.initial} surTermine={retour} surQuitter={retour} />
   else if (ecran.nom === 'ficheClient')
@@ -178,6 +179,8 @@ export default function App() {
     contenu = <ListeRevenus surOuvrir={(id) => naviguer({ nom: 'detailRevenu', id })} surRetour={retour} />
   else if (ecran.nom === 'detailRevenu')
     contenu = <DetailRevenu id={ecran.id} surRetour={retour} surCorriger={(initial) => naviguer({ nom: 'revenu', id: ecran.id, initial })} />
+  else if (ecran.nom === 'importerMedexa')
+    contenu = <ImporterMedexa surRetour={retour} surOuvrirClient={(id) => changerPile([ACCUEIL, { nom: 'clients' }, { nom: 'ficheClient', id }])} />
   else if (ecran.nom === 'rencontres')
     contenu = <MesRencontres key={ecran.cle} surImporter={() => naviguer({ nom: 'importerRencontre' })} surCorriger={(r) => naviguer({ nom: 'importerRencontre', initial: r })} surRetour={retour} />
   else if (ecran.nom === 'importerRencontre')
