@@ -35,3 +35,12 @@ export async function copierCourrielAvecSignature(texte) {
     'text/plain': new Blob([texte], { type: 'text/plain' }),
   })])
 }
+
+// Copie SEULEMENT ta signature image : tu la colles (Ctrl+V) à la fin du courriel déjà écrit dans Gmail
+export async function copierSignature() {
+  const corpsHtml = `<img src="${URL_SIGNATURE}" alt="Signature" width="640" style="max-width:100%;height:auto">`
+  await navigator.clipboard.write([new ClipboardItem({
+    'text/html': new Blob([corpsHtml], { type: 'text/html' }),
+    'text/plain': new Blob([''], { type: 'text/plain' }),
+  })])
+}

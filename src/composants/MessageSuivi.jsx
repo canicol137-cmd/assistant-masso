@@ -6,7 +6,7 @@ import { demanderIA, donneesSeance } from '../synchro/ia.js'
 import { formaterCout } from '../donnees/usageIA.js'
 import { lireReglages } from '../donnees/reglages.js'
 import CoutEstime from './CoutEstime.jsx'
-import { copierCourrielAvecSignature, lienGmail } from '../outils/courriel.js'
+import { copierSignature, lienGmail } from '../outils/courriel.js'
 
 const SUJET = 'Suivi de votre séance de massothérapie'
 
@@ -38,8 +38,9 @@ export default function MessageSuivi({ client, seance }) {
   const [gmailOuvert, setGmailOuvert] = useState(false)
   async function ouvrirGmail() {
     const sansSignature = signature && message.trim().endsWith(signature) ? message.trim().slice(0, -signature.length).trim() : message
-    try { await copierCourrielAvecSignature(sansSignature) } catch { await navigator.clipboard.writeText(message) }
-    const url = lienGmail({ de: courrielPro, a: courriel, sujet: SUJET, corps: '' })
+    let signatureCopiee = true
+    try { await copierSignature() } catch { signatureCopiee = false }
+    const url = lienGmail({ de: courrielPro, a: courriel, sujet: SUJET, corps: signatureCopiee ? sansSignature : message })
     window.open(url, '_blank') // APRÈS la copie : ouvrir Gmail fait perdre le focus à l'app
     setGmailOuvert(true)
   }
@@ -73,7 +74,7 @@ export default function MessageSuivi({ client, seance }) {
             {courrielPermis && (mobile
               ? <a className="gros-bouton principal" href={`mailto:${courriel}?subject=${encodeURIComponent(SUJET)}&body=${corps}`}>✉️ Courriel</a>
               : <button className="gros-bouton principal" onClick={ouvrirGmail}>✉️ Envoyer avec Gmail ({courrielPro || 'compte pro'})</button>)}
-            {gmailOuvert && <p className="alerte jaune">📋 Ton courriel est copié. Dans Gmail, clique dans la zone du message et fais <strong>Ctrl+V</strong>.</p>}
+            {gmailOuvert && <p className="alerte jaune">✒️ Ta signature est copiée : dans Gmail, place le curseur à la fin du message et fais <strong>Ctrl+V</strong>.</p>}
             <button className="gros-bouton secondaire" onClick={copier}>{copie ? '✓ Copié!' : '📋 Copier le message'}</button>
             <button className="lien centre" onClick={rediger} disabled={etat === 'en-cours'}>↻ Rédiger un autre message</button>
             <CoutEstime tache="conseils" />
