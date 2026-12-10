@@ -112,7 +112,9 @@ const FormatCases = z.object({
 const FormatMedexa = z.object({
   motif: z.string().describe("Raison(s) de la rencontre, en langage d'observation. Chaîne vide si absent."),
   objectifs: z.string().describe("Objectifs du client s'ils sont exprimés, sinon chaîne vide."),
-  loisirs: z.array(z.object({ nom: z.string(), frequence: z.string() })).describe("Activités physiques ou loisirs mentionnés; vide si rien."),
+  loisirs: z.array(z.object({ nom: z.string(), frequence: z.string() })).describe("Activités physiques ou loisirs mentionnés (fréquence vide si non dite); vide si rien."),
+  premierMassage: z.enum(["oui", "non", "inconnu"]).describe("Est-ce son PREMIER massage? « non » si le client a déjà reçu un massage (ex. « Si oui, lequel? masso »)."),
+  referePar: z.string().describe("Qui l'a recommandé, si c'est écrit; sinon chaîne vide."),
   sante: z.array(z.object({
     id: z.string().describe("id d'une question de ma liste"),
     reponse: z.enum(["oui", "non", "inconnu"]),
@@ -131,7 +133,7 @@ const TACHES: Record<string, { consigne: string; format: z.ZodTypeAny; max: numb
   medexa: {
     consigne: `Voici la partie santé d'un questionnaire rempli dans le logiciel Medexa de la clinique (sans nom ni coordonnées), et la liste des questions de MON questionnaire de santé. Classe l'information dans mes cases.
 - « oui » seulement si l'information le dit clairement (condition cochée dans ÉTAT DE SANTÉ, médicament nommé, chirurgie décrite…). Dans ÉTAT DE SANTÉ, Medexa n'imprime que les cases cochées.
-- « non » seulement si c'est clairement nié (ex. « Chirurgie : Aucune », « Accident : Aucun »).
+- « non » seulement si c'est clairement nié (ex. « Chirurgie : Aucune », « Accident : Aucun »). Une case ☐ NON cochée dans une liste n'est PAS un « non » : c'est « inconnu ».
 - Sinon « inconnu » : le massothérapeute le demandera au client. Ne devine jamais.
 - La précision reprend ce qui est écrit (ex. le nom des médicaments, la condition), en langage d'observation.`,
     format: FormatMedexa, max: 4000,

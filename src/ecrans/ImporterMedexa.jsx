@@ -61,7 +61,9 @@ export default function ImporterMedexa({ surRetour, surOuvrirClient }) {
       const i = analyse.identification
       setDossier({
         ...i,
-        sexe: null, consentCourriel: null, premierMassage: null, zonesAEviter: null, pression: null, inapte: false,
+        sexe: i.sexe ?? null, consentCourriel: null,
+        premierMassage: r.premierMassage === 'oui' ? true : r.premierMassage === 'non' ? false : null,
+        referePar: r.referePar || undefined, zonesAEviter: null, pression: null, inapte: false,
         loisirsListe: r.loisirs?.length ? r.loisirs.map((l) => ({ nom: l.nom, frequence: l.frequence || '' })) : undefined,
         motif: r.motif, objectifs: r.objectifs, sante: santeDepuisIA(r.sante), notesMedexa: r.resumeDouleur,
         origine: 'Questionnaire Medexa importé (à compléter au prochain rendez-vous)',

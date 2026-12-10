@@ -17,13 +17,28 @@ export async function textePdf(fichier) {
   return texte
 }
 
-const ETIQUETTES = ['Nom', 'Adresse', 'Ville', 'Code postal', 'Courriel', 'Tél. résidence', 'Cellulaire', 'Date de naissance', 'Occupation']
+// Medexa produit (au moins) DEUX formats de PDF :
+//  A) « Dossier Massothérapie » : IDENTIFICATION puis INFORMATIONS (douleur, état de santé);
+//  B) « Questionnaire santé Massothérapie » (formulaire RMPQ) : Coordonnées personnelles, questions 1 à 7,
+//     puis « Maladies et conditions » avec des cases ☐ (non cochée) / ✓ (cochée).
+const FORMATS = {
+  A: {
+    etiquettes: ['Nom', 'Adresse', 'Ville', 'Code postal', 'Courriel', 'Tél. résidence', 'Cellulaire', 'Date de naissance', 'Occupation'],
+    debutSante: /\bINFORMATIONS\b/,
+  },
+  B: {
+    etiquettes: ['Prénom et nom', '# de client', 'Date de naissance', 'Genre', 'préciser', 'Téléphone 1', 'Téléphone 2', 'Courriel', 'Adresse',
+      'Nom complet pour contact d’urgence', 'Téléphone pour contact d’urgence'],
+    debutSante: /1\)\s*Avez-vous/,
+  },
+}
 const echapper = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 
 // Une valeur sur plusieurs lignes : « Saint-Gabriel-de-\nValcartier » → « Saint-Gabriel-de-Valcartier »
 const recoller = (v) => v.replace(/-\s*\n\s*/g, '-').replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim()
 const titre = (t) => t.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase())
+const chiffres = (t) => (t || '').replace(/\D/g, '')
 
 function dateIso(t) {
   const m = (t || '').toLowerCase().match(/(\d{1,2})\s+([a-zéû]+)\.?\s+(\d{4})/)
@@ -33,11 +48,14 @@ function dateIso(t) {
 }
 
 export function analyserMedexa(texte) {
-  const debutSante = texte.search(/\bINFORMATIONS\b/)
-  if (debutSante < 0 || !/Dossier Massoth/i.test(texte)) throw new Error("Ce PDF ne ressemble pas à un questionnaire de massothérapie Medexa.")
-  const ident = texte.slice(0, debutSante)
+  const format = /Dossier Massoth/i.test(texte) && FORMATS.A.debutSante.test(texte) ? 'A'
+    : /Questionnaire sant[ée] Massoth/i.test(texte) && FORMATS.B.debutSante.test(texte) ? 'B' : null
+  if (!format) throw new Error('Ce PDF ne ressemble pas à un questionnaire de massothérapie Medexa.')
+  const { etiquettes, debutSante } = FORMATS[format]
+  const debut = texte.search(debutSante)
+  const ident = texte.slice(0, debut)
   const valeur = (etiquette) => {
-    const autres = ETIQUETTES.filter((e) => e !== etiquette).map(echapper).join('|')
+    const autres = etiquettes.filter((e) => e !== etiquette).map(echapper).join('|')
     const m = ident.match(new RegExp(`${echapper(etiquette)}\\s*:\\s*([\\s\\S]*?)\\s*(?=(?:${autres})\\s*:|$)`))
     return m ? recoller(m[1]) : ''
   }
@@ -45,25 +63,46 @@ export function analyserMedexa(texte) {
   const entete = ident.match(/^\s*([A-ZÀ-Ý][A-ZÀ-Ý' -]+?)\s+([A-ZÀ-Ý][^#\n]*?)\s*#\d+/m)
   let prenom = '', nom = ''
   if (entete) { nom = titre(entete[1].trim()); prenom = entete[2].trim() }
-  else { const n = valeur('Nom').split(' '); nom = n.pop() || ''; prenom = n.join(' ') }
-  const chiffres = (t) => t.replace(/\D/g, '')
-  const identification = {
-    prenom, nom,
-    dateNaissance: dateIso(valeur('Date de naissance')),
-    adresse: valeur('Adresse'), ville: valeur('Ville'), codePostal: valeur('Code postal').toUpperCase(),
-    courriel: valeur('Courriel'),
-    telephone: chiffres(valeur('Cellulaire')) || chiffres(valeur('Tél. résidence')),
-    occupation: valeur('Occupation'),
+  else { const n = valeur(format === 'A' ? 'Nom' : 'Prénom et nom').split(' '); nom = n.pop() || ''; prenom = n.join(' ') }
+
+  let identification
+  if (format === 'A') {
+    identification = {
+      prenom, nom, dateNaissance: dateIso(valeur('Date de naissance')),
+      adresse: valeur('Adresse'), ville: valeur('Ville'), codePostal: valeur('Code postal').toUpperCase(),
+      courriel: valeur('Courriel'), telephone: chiffres(valeur('Cellulaire')) || chiffres(valeur('Tél. résidence')),
+      occupation: valeur('Occupation'),
+    }
+  } else {
+    // Genre : 3 cases dans l'ordre Femme, Homme, Autre (✓ = cochée)
+    const cases = (ident.match(/Genre\s*:([\s\S]*?)(?:préciser|Téléphone 1)/)?.[1] || '').match(/[☐✓]/g) || []
+    const sexe = ['Femme', 'Homme', 'Autre'][cases.indexOf('✓')] ?? null
+    const adresse = valeur('Adresse')
+    const cp = adresse.match(/[A-Za-z]\d[A-Za-z]\s?\d[A-Za-z]\d/)
+    // Occupation : question 4 de la partie suivante
+    const occupation = recoller(texte.slice(debut).match(/occupation professionnelle\s*\?\s*([\s\S]*?)\s*5\)/)?.[1] || '')
+    identification = {
+      prenom, nom, dateNaissance: dateIso(valeur('Date de naissance')), sexe,
+      adresse: cp ? adresse.replace(cp[0], '').replace(/[\s,]+$/, '') : adresse, ville: '', codePostal: cp ? cp[0].toUpperCase() : '',
+      courriel: valeur('Courriel'), telephone: chiffres(valeur('Téléphone 1')) || chiffres(valeur('Téléphone 2')),
+      occupation, contactUrgence: [valeur('Nom complet pour contact d’urgence'), valeur('Téléphone pour contact d’urgence')].filter(Boolean).join(' · '),
+    }
   }
-  // Partie santé seulement : de « INFORMATIONS » jusqu'à l'avis/consentement (exclu)
-  let sante = texte.slice(debutSante)
-  const fin = sante.search(/AVIS CONCERNANT|CONSENTEMENT/)
+
+  // Partie santé seulement
+  let sante = texte.slice(debut)
+  const fin = format === 'A' ? sante.search(/AVIS CONCERNANT|CONSENTEMENT/) : sante.search(/Date de création/)
   if (fin > 0) sante = sante.slice(0, fin)
+  if (format === 'B') sante = sante
+    .replace(/\n[A-ZÀ-Ý][A-ZÀ-Ý' -]+ [A-ZÀ-Ý][^\n]*\s*$/, '') // dernière ligne : le nom de la personne qui a créé le document
+    .replace(/Le présent questionnaire santé a pour objectif[\s\S]*?suivi\.\s*/, '')
+    .replace(/Signature du client[^\n]*\n[^\n]*\n/, '')
+    + '\n(Format du formulaire : ☐ = case NON cochée, ✓ = case cochée. « Oui Non » sans marque = réponse illisible.)'
   // Retire tout identifiant qui se serait glissé : noms, courriels, téléphones, dates de naissance, n° de dossier
   sante = anonymiser(sante, { prenom, nom })
     .replace(/\S+@\S+/g, '[courriel retiré]')
     .replace(/(\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/g, '[téléphone retiré]')
     .replace(/#\d+/g, '')
     .replace(/Date de naissance[^\n]*/gi, '')
-  return { identification, texteSante: sante.trim() }
+  return { format, identification, texteSante: sante.trim() }
 }
