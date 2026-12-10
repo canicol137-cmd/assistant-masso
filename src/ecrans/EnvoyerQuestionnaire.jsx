@@ -1,7 +1,9 @@
 // 📨 Envoyer le questionnaire de santé (et les 2 consentements) à un client :
 // 1) on crée un lien unique;  2) tu l'envoies par texto, courriel ou autre, en un toucher.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { creerInvitation } from '../synchro/questionnaires.js'
+import { enregistrerReglages, lireReglages } from '../donnees/reglages.js'
+import { dateHeureRdv, lienGmail } from '../outils/courriel.js'
 
 export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surReconnecter }) {
   const [prenom, setPrenom] = useState(client?.prenom ?? '')
@@ -12,12 +14,27 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surR
   const [reconnexion, setReconnexion] = useState(false)
   const [occupe, setOccupe] = useState(false)
   const [copie, setCopie] = useState(false)
+  // Prochain rendez-vous (facultatif) : ajouté au message
+  const [rdvDate, setRdvDate] = useState('')
+  const [rdvHeure, setRdvHeure] = useState('')
+  const [lieu, setLieu] = useState('')
+  const [reglages, setReglages] = useState(null)
+
+  useEffect(() => {
+    lireReglages().then((r) => {
+      setReglages(r)
+      setLieu(r.lieuxRdv?.[0] ?? r.nomClinique ?? '')
+    })
+  }, [])
+  const lieux = [...new Set([...(reglages?.lieuxRdv || []), reglages?.nomClinique].filter(Boolean))]
 
   async function creer() {
     setErreur('')
     setOccupe(true)
     try {
       setInvitation(await creerInvitation({ prenom, clientId }))
+      // On retient le lieu (le dernier utilisé en premier) pour la prochaine fois
+      if (lieu.trim() && reglages) await enregistrerReglages({ ...reglages, lieuxRdv: [lieu.trim(), ...lieux.filter((l) => l !== lieu.trim())].slice(0, 6) })
     } catch (e) {
       setErreur(e.message)
       setReconnexion(Boolean(e.reconnexion))
@@ -25,8 +42,12 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surR
     setOccupe(false)
   }
 
-  const message = invitation &&
-    `Bonjour${prenom.trim() ? ' ' + prenom.trim() : ''}, voici le questionnaire de santé à remplir avant votre rendez-vous de massothérapie (environ 5 minutes, envoi sécurisé) : ${invitation.lien}\n\n${invitation.nomTherapeute}`
+  const quand = dateHeureRdv(rdvDate, rdvHeure)
+  const rdv = `votre rendez-vous de massothérapie${quand ? ` ${quand}` : ''}${lieu.trim() ? `, à ${lieu.trim()}` : ''}`
+  const corpsMessage = invitation &&
+    `Bonjour${prenom.trim() ? ' ' + prenom.trim() : ''}, voici le questionnaire de santé à remplir avant ${rdv} (environ 5 minutes, envoi sécurisé) : ${invitation.lien}`
+  // Texto : on signe avec ton nom. Courriel Gmail : ta signature pro s'ajoute toute seule.
+  const message = invitation && `${corpsMessage}\n\n${invitation.nomTherapeute}`
   const sujet = 'Questionnaire de santé avant votre massothérapie'
   const tel = telephone.replace(/[^\d+]/g, '')
   // Téléphone ou tablette? (sur PC, le lien « texto » n'a souvent rien pour l'ouvrir)
@@ -62,6 +83,15 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surR
             <label className="champ">Prénom du client (pour le message)<input value={prenom} onChange={(e) => setPrenom(e.target.value)} /></label>
             <label className="champ">Cellulaire (facultatif)<input type="tel" value={telephone} onChange={(e) => setTelephone(e.target.value)} /></label>
             <label className="champ">Courriel (facultatif)<input type="email" value={courriel} onChange={(e) => setCourriel(e.target.value)} /></label>
+            <p className="sous-titre-carte">Prochain rendez-vous (facultatif, ajouté au message)</p>
+            <div className="navigation">
+              <label className="champ">Date<input type="date" value={rdvDate} onChange={(e) => setRdvDate(e.target.value)} /></label>
+              <label className="champ">Heure<input type="time" step="900" value={rdvHeure} onChange={(e) => setRdvHeure(e.target.value)} /></label>
+            </div>
+            <label className="champ">Lieu
+              <input list="lieux-rdv" value={lieu} placeholder="ex. Nado Alternative Santé" onChange={(e) => setLieu(e.target.value)} />
+              <datalist id="lieux-rdv">{lieux.map((l) => <option key={l} value={l} />)}</datalist>
+            </label>
             <p className="message" role="alert">{erreur}</p>
             {reconnexion && <button className="gros-bouton principal" onClick={surReconnecter}>🔑 Me connecter</button>}
             <button className="gros-bouton principal" disabled={occupe} onClick={creer}>{occupe ? 'Création du lien…' : 'Créer le lien'}</button>
@@ -76,12 +106,13 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surR
                 <a className="gros-bouton principal" href={`mailto:${courriel.trim()}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(message)}`}>✉️ Courriel</a>
                 {navigator.share && <button className="gros-bouton secondaire" onClick={partager}>📤 Autre (Messenger, WhatsApp…)</button>}
                 <button className="gros-bouton secondaire" onClick={copier}>{copie ? '✓ Copié!' : '📋 Copier le message'}</button>
+                {reglages?.courrielPro && <p className="info">✉️ Dans Gmail, vérifie que « De » est bien {reglages.courrielPro} (ta signature pro s'ajoutera).</p>}
               </div>
             ) : (
               <div className="liste-choix">
                 {/* Sur PC : Gmail s'ouvre dans le navigateur avec le message déjà écrit */}
                 <a className="gros-bouton principal" target="_blank" rel="noreferrer"
-                  href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(courriel.trim())}&su=${encodeURIComponent(sujet)}&body=${encodeURIComponent(message)}`}>✉️ Envoyer avec Gmail</a>
+                  href={lienGmail({ de: reglages?.courrielPro, a: courriel.trim(), sujet, corps: corpsMessage })}>✉️ Envoyer avec Gmail ({reglages?.courrielPro || 'compte pro'})</a>
                 <button className="gros-bouton secondaire" onClick={copier}>{copie ? '✓ Copié! Colle-le où tu veux (Ctrl+V)' : '📋 Copier le message'}</button>
                 <a className="lien centre" href={`mailto:${courriel.trim()}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(message)}`}>Ou avec ton logiciel de courriel</a>
                 <p className="info">💬 Pour l'envoyer par texto, crée le lien depuis ton téléphone (le texto s'ouvre directement).</p>

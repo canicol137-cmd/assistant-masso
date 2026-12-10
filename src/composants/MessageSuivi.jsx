@@ -6,6 +6,7 @@ import { demanderIA, donneesSeance } from '../synchro/ia.js'
 import { formaterCout } from '../donnees/usageIA.js'
 import { lireReglages } from '../donnees/reglages.js'
 import CoutEstime from './CoutEstime.jsx'
+import { lienGmail } from '../outils/courriel.js'
 
 const SUJET = 'Suivi de votre séance de massothérapie'
 
@@ -14,6 +15,8 @@ export default function MessageSuivi({ client, seance }) {
   const [etat, setEtat] = useState('')
   const [info, setInfo] = useState('')
   const [copie, setCopie] = useState(false)
+  const [courrielPro, setCourrielPro] = useState('')
+  const [signature, setSignature] = useState('')
 
   async function rediger() {
     setEtat('en-cours')
@@ -21,6 +24,8 @@ export default function MessageSuivi({ client, seance }) {
     try {
       const [{ resultat, coutCents }, reglages] = await Promise.all([demanderIA('conseils', donneesSeance(client, seance)), lireReglages()])
       const signature = [reglages.nomTherapeute, reglages.nomClinique, reglages.telephonePro].filter(Boolean).join('\n')
+      setCourrielPro(reglages.courrielPro || '')
+      setSignature(signature)
       setMessage(resultat.message.replaceAll('{prenom}', client.prenom || '') + (signature ? `\n\n${signature}` : ''))
       setInfo(`💲 ${formaterCout(coutCents)} (US) · Relis et modifie au besoin avant d'envoyer.`)
       setEtat('')
@@ -59,7 +64,7 @@ export default function MessageSuivi({ client, seance }) {
             {courrielPermis && (mobile
               ? <a className="gros-bouton principal" href={`mailto:${courriel}?subject=${encodeURIComponent(SUJET)}&body=${corps}`}>✉️ Courriel</a>
               : <a className="gros-bouton principal" target="_blank" rel="noreferrer"
-                  href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(courriel)}&su=${encodeURIComponent(SUJET)}&body=${corps}`}>✉️ Envoyer avec Gmail</a>)}
+                  href={lienGmail({ de: courrielPro, a: courriel, sujet: SUJET, corps: signature && message.endsWith(signature) ? message.slice(0, -signature.length).trim() : message })}>✉️ Envoyer avec Gmail ({courrielPro || 'compte pro'})</a>)}
             <button className="gros-bouton secondaire" onClick={copier}>{copie ? '✓ Copié!' : '📋 Copier le message'}</button>
             <button className="lien centre" onClick={rediger} disabled={etat === 'en-cours'}>↻ Rédiger un autre message</button>
             <CoutEstime tache="conseils" />
