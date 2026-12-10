@@ -76,15 +76,13 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surR
   const courrielSansSignature = courrielTexte && courrielTexte.slice(0, courrielTexte.lastIndexOf(signature)).trim()
   const [gmailOuvert, setGmailOuvert] = useState(false)
   async function ouvrirGmail() {
-    const fenetre = window.open('about:blank', '_blank') // ouverte tout de suite (sinon le navigateur peut la bloquer)
     try {
       await copierCourrielAvecSignature(courrielSansSignature)
     } catch {
       await navigator.clipboard.writeText(courrielTexte) // navigateur sans copie « mise en forme »
     }
     const url = lienGmail({ de: reglages?.courrielPro, a: courriel.trim(), sujet, corps: '' })
-    if (fenetre) fenetre.location.href = url
-    else window.open(url, '_blank')
+    window.open(url, '_blank') // APRÈS la copie : ouvrir Gmail fait perdre le focus à l'app
     setGmailOuvert(true)
   }
   const sujet = `Votre questionnaire de santé${quandCourt ? ` – rendez-vous du ${quandCourt.split(' à ')[0].toLowerCase()}` : ' – massothérapie'}`

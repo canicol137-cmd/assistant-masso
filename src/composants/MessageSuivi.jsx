@@ -37,12 +37,10 @@ export default function MessageSuivi({ client, seance }) {
 
   const [gmailOuvert, setGmailOuvert] = useState(false)
   async function ouvrirGmail() {
-    const fenetre = window.open('about:blank', '_blank')
     const sansSignature = signature && message.trim().endsWith(signature) ? message.trim().slice(0, -signature.length).trim() : message
     try { await copierCourrielAvecSignature(sansSignature) } catch { await navigator.clipboard.writeText(message) }
     const url = lienGmail({ de: courrielPro, a: courriel, sujet: SUJET, corps: '' })
-    if (fenetre) fenetre.location.href = url
-    else window.open(url, '_blank')
+    window.open(url, '_blank') // APRÈS la copie : ouvrir Gmail fait perdre le focus à l'app
     setGmailOuvert(true)
   }
 
