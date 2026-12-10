@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { creerInvitation } from '../synchro/questionnaires.js'
 import { enregistrerReglages, lireReglages } from '../donnees/reglages.js'
-import { dateHeureRdv, lienGmail } from '../outils/courriel.js'
+import { copierCourrielAvecSignature, dateHeureRdv, lienGmail } from '../outils/courriel.js'
 
 export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surReconnecter }) {
   const [prenom, setPrenom] = useState(client?.prenom ?? '')
@@ -72,7 +72,21 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surR
     'Au plaisir de vous rencontrer,',
     signature,
   ].filter(Boolean).join('\n\n')
-  const corpsMessage = courrielTexte
+  // Sur PC : même courriel, mais la signature texte est remplacée par ta signature IMAGE
+  const courrielSansSignature = courrielTexte && courrielTexte.slice(0, courrielTexte.lastIndexOf(signature)).trim()
+  const [gmailOuvert, setGmailOuvert] = useState(false)
+  async function ouvrirGmail() {
+    const fenetre = window.open('about:blank', '_blank') // ouverte tout de suite (sinon le navigateur peut la bloquer)
+    try {
+      await copierCourrielAvecSignature(courrielSansSignature)
+    } catch {
+      await navigator.clipboard.writeText(courrielTexte) // navigateur sans copie « mise en forme »
+    }
+    const url = lienGmail({ de: reglages?.courrielPro, a: courriel.trim(), sujet, corps: '' })
+    if (fenetre) fenetre.location.href = url
+    else window.open(url, '_blank')
+    setGmailOuvert(true)
+  }
   const sujet = `Votre questionnaire de santé${quandCourt ? ` – rendez-vous du ${quandCourt.split(' à ')[0].toLowerCase()}` : ' – massothérapie'}`
   const tel = telephone.replace(/[^\d+]/g, '')
   // Téléphone ou tablette? (sur PC, le lien « texto » n'a souvent rien pour l'ouvrir)
@@ -135,9 +149,9 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surR
               </div>
             ) : (
               <div className="liste-choix">
-                {/* Sur PC : Gmail s'ouvre dans le navigateur avec le message déjà écrit */}
-                <a className="gros-bouton principal" target="_blank" rel="noreferrer"
-                  href={lienGmail({ de: reglages?.courrielPro, a: courriel.trim(), sujet, corps: corpsMessage })}>✉️ Envoyer avec Gmail ({reglages?.courrielPro || 'compte pro'})</a>
+                {/* Sur PC : Gmail s'ouvre (destinataire + objet); le courriel mis en forme avec ta signature image est copié : Ctrl+V */}
+                <button className="gros-bouton principal" onClick={ouvrirGmail}>✉️ Envoyer avec Gmail ({reglages?.courrielPro || 'compte pro'})</button>
+                {gmailOuvert && <p className="alerte jaune">📋 Ton courriel est copié. Dans Gmail, clique dans la zone du message et fais <strong>Ctrl+V</strong> : le texte et ta signature apparaissent.</p>}
                 <button className="gros-bouton secondaire" onClick={copier}>{copie ? '✓ Copié! Colle-le où tu veux (Ctrl+V)' : '📋 Copier le message'}</button>
                 <a className="lien centre" href={`mailto:${courriel.trim()}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(courrielTexte)}`}>Ou avec ton logiciel de courriel</a>
                 <p className="info">💬 Pour l'envoyer par texto, crée le lien depuis ton téléphone (le texto s'ouvre directement).</p>

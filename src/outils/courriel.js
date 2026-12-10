@@ -17,3 +17,21 @@ export function dateHeureRdv(date, heure) {
   const [h, m] = heure.split(':')
   return `le ${jour} à ${Number(h)} h ${m}`
 }
+
+// Ta signature en image (publique : seulement tes coordonnées professionnelles)
+export const URL_SIGNATURE = 'https://canicol137-cmd.github.io/assistant-masso/signature-courriel.png'
+
+const html = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+// Copie le courriel MIS EN FORME (paragraphes, lien cliquable, signature image) dans le presse-papiers.
+// Gmail n'accepte pas d'image par un lien : tu la colles (Ctrl+V) dans le courriel ouvert.
+export async function copierCourrielAvecSignature(texte) {
+  const paragraphes = texte.split(/\n{2,}/).map((p) =>
+    `<p style="margin:0 0 12px">${html(p).replace(/(https?:\/\/\S+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>')}</p>`)
+  const corpsHtml = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222">${paragraphes.join('')}`
+    + `<p style="margin:18px 0 0"><img src="${URL_SIGNATURE}" alt="Signature" width="640" style="max-width:100%;height:auto"></p></div>`
+  await navigator.clipboard.write([new ClipboardItem({
+    'text/html': new Blob([corpsHtml], { type: 'text/html' }),
+    'text/plain': new Blob([texte], { type: 'text/plain' }),
+  })])
+}

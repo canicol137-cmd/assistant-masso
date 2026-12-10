@@ -6,7 +6,7 @@ import { demanderIA, donneesSeance } from '../synchro/ia.js'
 import { formaterCout } from '../donnees/usageIA.js'
 import { lireReglages } from '../donnees/reglages.js'
 import CoutEstime from './CoutEstime.jsx'
-import { lienGmail } from '../outils/courriel.js'
+import { copierCourrielAvecSignature, lienGmail } from '../outils/courriel.js'
 
 const SUJET = 'Suivi de votre séance de massothérapie'
 
@@ -33,6 +33,17 @@ export default function MessageSuivi({ client, seance }) {
       setInfo(e.message)
       setEtat('erreur')
     }
+  }
+
+  const [gmailOuvert, setGmailOuvert] = useState(false)
+  async function ouvrirGmail() {
+    const fenetre = window.open('about:blank', '_blank')
+    const sansSignature = signature && message.trim().endsWith(signature) ? message.trim().slice(0, -signature.length).trim() : message
+    try { await copierCourrielAvecSignature(sansSignature) } catch { await navigator.clipboard.writeText(message) }
+    const url = lienGmail({ de: courrielPro, a: courriel, sujet: SUJET, corps: '' })
+    if (fenetre) fenetre.location.href = url
+    else window.open(url, '_blank')
+    setGmailOuvert(true)
   }
 
   async function copier() {
@@ -63,8 +74,8 @@ export default function MessageSuivi({ client, seance }) {
             {mobile && tel && <a className="gros-bouton principal" href={`sms:${tel}?body=${corps}`}>💬 Texto</a>}
             {courrielPermis && (mobile
               ? <a className="gros-bouton principal" href={`mailto:${courriel}?subject=${encodeURIComponent(SUJET)}&body=${corps}`}>✉️ Courriel</a>
-              : <a className="gros-bouton principal" target="_blank" rel="noreferrer"
-                  href={lienGmail({ de: courrielPro, a: courriel, sujet: SUJET, corps: message })}>✉️ Envoyer avec Gmail ({courrielPro || 'compte pro'})</a>)}
+              : <button className="gros-bouton principal" onClick={ouvrirGmail}>✉️ Envoyer avec Gmail ({courrielPro || 'compte pro'})</button>)}
+            {gmailOuvert && <p className="alerte jaune">📋 Ton courriel est copié. Dans Gmail, clique dans la zone du message et fais <strong>Ctrl+V</strong>.</p>}
             <button className="gros-bouton secondaire" onClick={copier}>{copie ? '✓ Copié!' : '📋 Copier le message'}</button>
             <button className="lien centre" onClick={rediger} disabled={etat === 'en-cours'}>↻ Rédiger un autre message</button>
             <CoutEstime tache="conseils" />
