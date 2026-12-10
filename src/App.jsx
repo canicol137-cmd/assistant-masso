@@ -26,6 +26,8 @@ import PlanSoin from './ecrans/PlanSoin.jsx'
 import MeRenseigner from './ecrans/MeRenseigner.jsx'
 import ListeRevenus from './ecrans/ListeRevenus.jsx'
 import DetailRevenu from './ecrans/DetailRevenu.jsx'
+import MesRencontres from './ecrans/MesRencontres.jsx'
+import ImporterRencontre from './ecrans/ImporterRencontre.jsx'
 import { delaiVerrouillageMinutes } from './parametres.js'
 import { demarrerSession, prolongerSession, reprendreSession, terminerSession } from './securite/session.js'
 
@@ -176,6 +178,11 @@ export default function App() {
     contenu = <ListeRevenus surOuvrir={(id) => naviguer({ nom: 'detailRevenu', id })} surRetour={retour} />
   else if (ecran.nom === 'detailRevenu')
     contenu = <DetailRevenu id={ecran.id} surRetour={retour} surCorriger={(initial) => naviguer({ nom: 'revenu', id: ecran.id, initial })} />
+  else if (ecran.nom === 'rencontres')
+    contenu = <MesRencontres key={ecran.cle} surImporter={() => naviguer({ nom: 'importerRencontre' })} surCorriger={(r) => naviguer({ nom: 'importerRencontre', initial: r })} surRetour={retour} />
+  else if (ecran.nom === 'importerRencontre')
+    contenu = <ImporterRencontre key={ecran.initial?.id ?? 'nouveau'} initial={ecran.initial} surRetour={retour}
+      surTermine={() => changerPile([ACCUEIL, { nom: 'rencontres', cle: Date.now() }])} />
   else contenu = <Accueil naviguer={naviguer} surVerrouiller={verrouiller} />
 
   if (verificationSession) return null // une fraction de seconde au démarrage

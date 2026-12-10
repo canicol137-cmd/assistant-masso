@@ -483,3 +483,8 @@ p.alerte { margin: 0; font-weight: 700; }
 
 .cout-estime { margin: 6px 0 0; text-align: center; color: var(--gris, #5a6582); font-size: 0.85rem; }
 .cout-ia { margin: 0; padding: 10px 14px; border-radius: 12px; background: #e8f5ec; color: #1d7a3d; font-weight: 700; font-size: 0.95rem; }
+
+/* Mes rencontres */
+.ligne-rencontre { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.ligne-rencontre small { color: var(--gris, #5a6582); }
+.apercu-rencontre { margin: 6px 0 0; }

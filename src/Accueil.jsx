@@ -6,12 +6,13 @@ import { listerRevenus } from './donnees/revenus.js'
 import { lireReglages } from './donnees/reglages.js'
 import { toutesLesSeances } from './donnees/seances.js'
 import { nombreReponsesEnAttente } from './synchro/questionnaires.js'
+import { JOURS_RAPPEL, derniereImportation } from './donnees/rencontres.js'
 import { aujourdhui, enDollars } from './outils/argent.js'
 import { synchroniser, useEtatSynchro } from './synchro/synchroniser.js'
 
 // Choisit LE prochain petit pas. Priorité : argent à mettre de côté → reçu manquant
 // → premier revenu → première dépense → rien d'urgent.
-function prochainPas(depenses, revenus, seances, recus) {
+function prochainPas(depenses, revenus, seances, recus, derniereWispr) {
   // 0. Un client a rempli son questionnaire en ligne
   if (recus > 0)
     return {
@@ -52,6 +53,15 @@ function prochainPas(depenses, revenus, seances, recus) {
       bouton: 'Ajouter la photo',
       action: { nom: 'depense', id: sansRecu.id, initial: sansRecu, etapeDepart: 1 },
     }
+  // Wispr Flow efface l'historique après 30 jours : rappel après 3 semaines sans importation
+  if (!derniereWispr || derniereWispr < new Date(Date.now() - JOURS_RAPPEL * 86400000).toISOString())
+    return {
+      emoji: '🎙️',
+      titre: 'Importe tes résumés Wispr',
+      texte: derniereWispr ? 'Rien importé depuis 3 semaines : sauve-les avant qu\'ils disparaissent (limite de 30 jours).' : 'Sauve tes résumés de rencontres avant qu\'ils disparaissent (Wispr les garde 30 jours).',
+      bouton: 'Importer un résumé',
+      action: { nom: 'importerRencontre' },
+    }
   if (revenus.length === 0)
     return {
       emoji: '🏥',
@@ -88,6 +98,7 @@ export default function Accueil({ naviguer, surVerrouiller }) {
   const [revenus, setRevenus] = useState(null)
   const [seances, setSeances] = useState(null)
   const [recus, setRecus] = useState(0) // questionnaires reçus en ligne
+  const [derniereWispr, setDerniereWispr] = useState(undefined)
   const [objectif, setObjectif] = useState(5)
   const synchro = useEtatSynchro()
 
@@ -97,11 +108,12 @@ export default function Accueil({ naviguer, surVerrouiller }) {
     listerRevenus().then(setRevenus)
     toutesLesSeances().then(setSeances)
     nombreReponsesEnAttente().then(setRecus).catch(() => setRecus(0))
+    derniereImportation().then(setDerniereWispr)
     lireReglages().then((r) => setObjectif(r.objectifClientsSemaine))
   }, [synchro.recus])
 
-  const pret = depenses && revenus && seances
-  const pas = pret ? prochainPas(depenses, revenus, seances, recus) : null
+  const pret = depenses && revenus && seances && derniereWispr !== undefined
+  const pas = pret ? prochainPas(depenses, revenus, seances, recus, derniereWispr) : null
 
   // Tableau de bord
   const mois = aujourdhui().slice(0, 7)
@@ -160,6 +172,8 @@ export default function Accueil({ naviguer, surVerrouiller }) {
           <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'listeRevenus' })}>Mes revenus</button>
           <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'liste' })}>Mes dépenses</button>
         </div>
+
+        <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'rencontres' })}>🎙️ Mes rencontres</button>
 
         {synchro.statut === 'deconnecte' ? (
           <button className="gros-bouton principal bouton-synchro" onClick={() => naviguer({ nom: 'reconnecter' })}>
