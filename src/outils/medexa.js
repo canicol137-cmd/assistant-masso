@@ -47,7 +47,29 @@ function dateIso(t) {
   return mois < 0 ? '' : `${m[3]}-${String(mois + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`
 }
 
+// C) La FICHE CLIENT de Medexa (identité seulement) : « Libellé :   valeur » sur une ligne
+function analyserFiche(texte) {
+  const ligne = (etiquette) => recoller(texte.match(new RegExp(`${echapper(etiquette)}\\s*:\\s*([^\\n]*)`))?.[1] || '')
+  const avant = texte.slice(0, texte.search(/Numéro de dossier/)).trim().split(/\n/).map((l) => l.trim()).filter(Boolean)
+  const m = (avant.at(-1) || '').match(/^([A-ZÀ-Ý][A-ZÀ-Ý' -]+?)\s+(.+)$/)
+  const tel = ligne('Téléphone')
+  const [lieu = '', cp = ''] = ligne('Adresse').split(/\s+-\s+/)
+  const [rue = '', ville = ''] = lieu.split(/\s*,\s*/)
+  const sexe = { masculin: 'Homme', féminin: 'Femme', feminin: 'Femme' }[ligne('Sexe').toLowerCase()] ?? (ligne('Sexe') ? 'Autre' : null)
+  return {
+    format: 'C', texteSante: null,
+    identification: {
+      prenom: m ? m[2].trim() : '', nom: m ? titre(m[1].trim()) : '',
+      dateNaissance: dateIso(ligne('Date de naissance')), sexe,
+      adresse: rue, ville, codePostal: cp.toUpperCase(),
+      courriel: ligne('Courriel'),
+      telephone: chiffres(tel.match(/Cellulaire\s*:\s*([^|]*)/)?.[1]) || chiffres(tel.match(/Maison\s*:\s*([^|]*)/)?.[1]) || chiffres(tel),
+    },
+  }
+}
+
 export function analyserMedexa(texte) {
+  if (/Numéro de dossier\s*:/.test(texte) && /Date d'ouverture/.test(texte) && !/Dossier Massoth|Questionnaire sant/i.test(texte)) return analyserFiche(texte)
   const format = /Dossier Massoth/i.test(texte) && FORMATS.A.debutSante.test(texte) ? 'A'
     : /Questionnaire sant[ée] Massoth/i.test(texte) && FORMATS.B.debutSante.test(texte) ? 'B' : null
   if (!format) throw new Error('Ce PDF ne ressemble pas à un questionnaire de massothérapie Medexa.')
@@ -67,8 +89,10 @@ export function analyserMedexa(texte) {
 
   let identification
   if (format === 'A') {
+    const ddnEntete = dateIso(ident.match(/DDN\s*:\s*([^\n]*)/)?.[1])
     identification = {
-      prenom, nom, dateNaissance: dateIso(valeur('Date de naissance')),
+      prenom, nom, dateNaissance: ddnEntete || dateIso(valeur('Date de naissance')),
+      ddnEcrite: dateIso(valeur('Date de naissance')),
       adresse: valeur('Adresse'), ville: valeur('Ville'), codePostal: valeur('Code postal').toUpperCase(),
       courriel: valeur('Courriel'), telephone: chiffres(valeur('Cellulaire')) || chiffres(valeur('Tél. résidence')),
       occupation: valeur('Occupation'),

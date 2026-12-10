@@ -10,6 +10,7 @@ const simplifier = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 export default function ListeClients({ surOuvrir, surNouveau, surEnvoyer, surMedexa, surRetour }) {
   const [clients, setClients] = useState(null)
   const [recherche, setRecherche] = useState('')
+  const [choix, setChoix] = useState(false)
 
   useEffect(() => {
     listerClients().then(setClients)
@@ -25,11 +26,20 @@ export default function ListeClients({ surOuvrir, surNouveau, surEnvoyer, surMed
       </header>
 
       <main className="contenu pile-cartes">
-        <div className="navigation">
-          <button className="gros-bouton principal" onClick={surNouveau}>+ Nouveau client</button>
-          <button className="gros-bouton secondaire" onClick={surEnvoyer}>📨 Envoyer un questionnaire</button>
-          <button className="gros-bouton secondaire" onClick={surMedexa}>📄 Importer de Medexa</button>
-        </div>
+        {/* Trois façons d'ouvrir un dossier, qui mènent au même dossier client */}
+        {!choix ? (
+          <button className="gros-bouton principal" onClick={() => setChoix(true)}>+ Nouveau client</button>
+        ) : (
+          <section className="carte">
+            <h2>Ouvrir un dossier</h2>
+            <div className="liste-choix">
+              <button className="gros-bouton principal" onClick={surNouveau}>✍️ Le remplir avec le client</button>
+              <button className="gros-bouton secondaire" onClick={surEnvoyer}>📨 Lui envoyer le lien du questionnaire</button>
+              <button className="gros-bouton secondaire" onClick={surMedexa}>📄 Importer de Medexa (fiche et/ou questionnaire)</button>
+            </div>
+            <button className="lien centre" onClick={() => setChoix(false)}>Annuler</button>
+          </section>
+        )}
         {clients?.length > 0 && (
           <label className="champ">
             <input type="search" placeholder="🔎 Chercher un client" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
