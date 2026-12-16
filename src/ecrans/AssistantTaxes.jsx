@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { listerRevenus } from '../donnees/revenus.js'
 import { listerDepenses } from '../donnees/depenses.js'
-import { METHODE, calculerTrimestre, listerDeclarations, marquerDejaProduite, marquerProduite, trimestresTermines } from '../donnees/taxes.js'
+import { METHODE, calculerTrimestre, listerDeclarations, marquerDejaProduite, marquerProduite, trimestreDe, trimestresTermines } from '../donnees/taxes.js'
 import { aujourdhui, dateLisible, enCents, enDollars, versChamp } from '../outils/argent.js'
 
 const NOMS = ['Trimestre', 'Revenus', 'Clinique', 'Dépenses', 'À recopier']
@@ -19,7 +19,9 @@ export default function AssistantTaxes({ ecran = {}, surRetour, naviguer }) {
   // L'étape et le trimestre sont gardés dans l'écran : en revenant d'un ajout de revenu, on reprend au même endroit
   const [etape, setEtapeEtat] = useState(ecran.etape ?? 1)
   const setEtape = (n) => { ecran.etape = n; setEtapeEtat(n) }
-  const trimestres = useMemo(() => trimestresTermines(aujourdhui()), [])
+  // Le trimestre EN COURS (pour suivre où tu en es) + les trimestres terminés
+  const enCours = useMemo(() => trimestreDe(aujourdhui()), [])
+  const trimestres = useMemo(() => [enCours, ...trimestresTermines(aujourdhui())], [enCours])
   const [idTrimestre, setIdTrimestreEtat] = useState(ecran.idTrimestre ?? null)
   const setIdTrimestre = (id) => { ecran.idTrimestre = id; setIdTrimestreEtat(id) }
   const [rapport, setRapport] = useState({ frais: '', tps: '', tvq: '' }) // rapport trimestriel de la clinique
@@ -31,7 +33,7 @@ export default function AssistantTaxes({ ecran = {}, surRetour, naviguer }) {
     listerDeclarations().then((d) => {
       setDeclarations(d)
       const faites = new Set(d.map((x) => x.trimestre))
-      if (!ecran.idTrimestre) setIdTrimestre((trimestres.filter((t) => !faites.has(t.id)).at(-1) ?? trimestres[0])?.id ?? null)
+      if (!ecran.idTrimestre) setIdTrimestre((trimestres.filter((t) => t.id !== enCours.id && !faites.has(t.id)).at(-1) ?? trimestres[0])?.id ?? null)
     })
   }, [trimestres])
 
@@ -79,14 +81,15 @@ export default function AssistantTaxes({ ecran = {}, surRetour, naviguer }) {
                 const faite = declarations.find((d) => d.trimestre === x.id)
                 return (
                   <button key={x.id} className={'gros-bouton ' + (x.id === idTrimestre ? 'principal' : 'secondaire')} onClick={() => setIdTrimestre(x.id)}>
-                    {x.nom} {faite ? '✅' : `· avant le ${dateLisible(x.echeance)}`}
+                    {x.nom} {x.id === enCours.id ? '· en cours' : faite ? '✅' : `· avant le ${dateLisible(x.echeance)}`}
                   </button>
                 )
               })}
             </div>
             <p className="info">Date limite affichée : un mois après la fin du trimestre (vérifie-la dans ton dossier en ligne de Revenu Québec).</p>
             {dejaFaite && <p className="alerte jaune">Déjà produite{dejaFaite.montants ? ` : total remis ${enDollars(dejaFaite.montants.totalCents)}` : " (avant l'app)"}. Tu peux quand même revoir les chiffres.</p>}
-            {!dejaFaite && (
+            {t.id === enCours.id && <p className="info">Trimestre en cours : tu vois où tu en es. La déclaration se fera après le {dateLisible(t.fin)}.</p>}
+            {!dejaFaite && t.id !== enCours.id && (
               <button className="lien centre" onClick={async () => { await marquerDejaProduite(t); setDeclarations(await listerDeclarations()) }}>
                 Je l'ai déjà produite (avant l'app ou ailleurs)
               </button>
@@ -168,7 +171,9 @@ export default function AssistantTaxes({ ecran = {}, surRetour, naviguer }) {
               <p className="info">Frais de clinique : {c.sourceClinique}. Mis de côté par l'app pour les taxes : {enDollars(c.misDeCoteTaxesCents)}.</p>
               <p className="alerte jaune">Méthode {METHODE} : vérifie dans ton dossier Revenu Québec que tu n'as pas choisi la méthode rapide (les calculs seraient différents).</p>
             </section>
-            {fini || dejaFaite ? (
+            {t.id === enCours.id ? (
+              <p className="info">Trimestre en cours : ces montants vont encore changer.</p>
+            ) : fini || dejaFaite ? (
               <p className="cout-ia">✅ Déclaration notée comme produite.</p>
             ) : (
               <button className="gros-bouton principal" onClick={produite}>✅ J'ai produit ma déclaration</button>
