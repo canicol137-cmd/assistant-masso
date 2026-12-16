@@ -62,6 +62,15 @@ function prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer
   if (aMettreDeCote.length > 0) {
     const total = aMettreDeCote.reduce((s, r) => s + r.miseDeCote.totalCents, 0)
     const premier = aMettreDeCote.at(-1) // le plus ancien
+    // Virement ① pas encore fait : on le propose d'abord (un seul pas à la fois)
+    if (premier.repartition && !premier.virementPersoFait)
+      return {
+        emoji: '🏢',
+        titre: `Vire ${enDollars(premier.repartition.versPersoCents)} vers ton compte perso`,
+        texte: "① De ton compte d'entreprise. Ensuite : ② vers « Taxes et impôts masso ».",
+        bouton: 'Voir le détail',
+        action: { nom: 'detailRevenu', id: premier.id },
+      }
     return {
       emoji: '🏦',
       titre: `Vire ${enDollars(total)} de côté`,

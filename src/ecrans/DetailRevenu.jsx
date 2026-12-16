@@ -1,20 +1,26 @@
-// Détail d'un revenu : calcul complet, mise de côté, corriger, annuler, historique.
+// Détail d'un revenu : calcul complet, les 2 virements, corriger, annuler, historique.
 import { Fragment, useEffect, useState } from 'react'
 import { historiqueRevenu, modifierRevenu } from '../donnees/revenus.js'
+import { lireReglages } from '../donnees/reglages.js'
+import { calculerRepartition } from '../outils/calculs.js'
 import { dateLisible, enDollars } from '../outils/argent.js'
 
 export default function DetailRevenu({ id, surCorriger, surRetour }) {
   const [versions, setVersions] = useState(null)
+  const [pctReserve, setPctReserve] = useState(null) // pour les revenus enregistrés avant la répartition
 
   const charger = () => historiqueRevenu(id).then(setVersions)
   useEffect(() => {
     charger()
+    lireReglages().then((rg) => setPctReserve(rg.pctReserveEntreprise))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
   if (!versions) return <p className="info centre">Chargement…</p>
   const r = versions.at(-1).contenu
   const annule = r.statut === 'annule'
+  const rep = r.repartition ?? (pctReserve !== null ? calculerRepartition(r.montantRecuCents, r.miseDeCote, pctReserve) : null)
+  const persoFait = r.virementPersoFait || r.miseDeCoteFaite
 
   async function changer(changements, raison) {
     await modifierRevenu(id, r, changements, raison)
@@ -54,16 +60,30 @@ export default function DetailRevenu({ id, surCorriger, surRetour }) {
           </dl>
         </section>
 
+        {!annule && rep && (
+          <section className="carte">
+            <p className="etiquette">— ① Compte d'entreprise → compte perso —</p>
+            <p className="gros-chiffre">{enDollars(rep.versPersoCents)}</p>
+            <p className="info centre">
+              Il reste {enDollars(rep.reserveCents)} dans ton compte d'entreprise (réserve {rep.pctReserve} %).
+            </p>
+            {persoFait
+              ? <p className="info centre succes">✅ Viré dans ton compte perso</p>
+              : <button className="gros-bouton principal" onClick={() => changer({ virementPersoFait: true })}>✅ C'est fait, je l'ai viré</button>}
+          </section>
+        )}
+
         {!annule && (
           <section className="carte">
-            <p className="etiquette">— Mise de côté —</p>
+            <p className="etiquette">— ② Compte perso → « Taxes et impôts masso » —</p>
             <p className="gros-chiffre">{enDollars(r.miseDeCote.totalCents)}</p>
             <p className="info centre">
               Taxes {enDollars(r.miseDeCote.taxesCents)} + impôt/RRQ/RQAP {enDollars(r.miseDeCote.impotCents)} ({r.miseDeCote.pctImpot} %)
             </p>
+            {rep && <p className="info centre">Ton salaire : <strong>{enDollars(rep.salaireCents)}</strong> (reste dans ton compte perso)</p>}
             {r.miseDeCoteFaite
               ? <p className="info centre succes">✅ Virée dans « Taxes et impôts masso »</p>
-              : <button className="gros-bouton principal" onClick={() => changer({ miseDeCoteFaite: true })}>✅ C'est fait, je l'ai virée</button>}
+              : <button className="gros-bouton principal" onClick={() => changer({ virementPersoFait: true, miseDeCoteFaite: true })}>✅ C'est fait, je l'ai virée</button>}
           </section>
         )}
 
@@ -82,6 +102,7 @@ export default function DetailRevenu({ id, surCorriger, surRetour }) {
                   <br />
                   {enDollars(v.contenu.montantRecuCents)} · {v.contenu.nbClients} client(s)
                   {v.contenu.statut === 'annule' && ' · annulé'}
+                  {v.contenu.virementPersoFait && !v.contenu.miseDeCoteFaite && ' · virement perso fait'}
                   {v.contenu.miseDeCoteFaite && ' · mise de côté faite'}
                   {v.contenu.raisonCorrection && <em> — « {v.contenu.raisonCorrection} »</em>}
                 </li>

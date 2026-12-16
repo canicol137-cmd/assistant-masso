@@ -11,6 +11,7 @@ export const REGLAGES_PAR_DEFAUT = {
   tarifCents: 9500, // 95 $ taxes incluses
   pctFraisClinique: 30, // % retenu par la clinique (hors taxes)
   pctImpot: null, // à choisir au 1er revenu
+  pctReserveEntreprise: 25, // % gardé dans le compte d'entreprise (après taxes et impôt)
   objectifClientsSemaine: 5, // ton objectif : moyenne de 5 clients par semaine
   // Coordonnées professionnelles (consentements, PDF Medexa). Gardées ici, chiffrées,
   // plutôt que dans le code public.

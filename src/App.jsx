@@ -26,6 +26,7 @@ import PlanSoin from './ecrans/PlanSoin.jsx'
 import MeRenseigner from './ecrans/MeRenseigner.jsx'
 import ListeRevenus from './ecrans/ListeRevenus.jsx'
 import DetailRevenu from './ecrans/DetailRevenu.jsx'
+import TableauRepartition from './ecrans/TableauRepartition.jsx'
 import MesRencontres from './ecrans/MesRencontres.jsx'
 import ImporterRencontre from './ecrans/ImporterRencontre.jsx'
 import ImporterMedexa from './ecrans/ImporterMedexa.jsx'
@@ -180,7 +181,8 @@ export default function App() {
     contenu = <AssistantRevenu key={ecran.id ?? 'nouveau'} id={ecran.id} initial={ecran.initial} dateParDefaut={ecran.dateParDefaut}
       surTermine={ecran.retourApres ? retour : allerAccueil} surQuitter={retour} />
   else if (ecran.nom === 'listeRevenus')
-    contenu = <ListeRevenus surOuvrir={(id) => naviguer({ nom: 'detailRevenu', id })} surRetour={retour} />
+    contenu = <ListeRevenus surOuvrir={(id) => naviguer({ nom: 'detailRevenu', id })} surTableau={() => naviguer({ nom: 'tableauRepartition' })} surRetour={retour} />
+  else if (ecran.nom === 'tableauRepartition') contenu = <TableauRepartition surRetour={retour} />
   else if (ecran.nom === 'detailRevenu')
     contenu = <DetailRevenu id={ecran.id} surRetour={retour} surCorriger={(initial) => naviguer({ nom: 'revenu', id: ecran.id, initial })} />
   else if (ecran.nom === 'rapportAnnuel') contenu = <RapportAnnuel surRetour={retour} />

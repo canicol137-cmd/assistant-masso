@@ -38,3 +38,35 @@ export function calculerMiseDeCote(r, pctImpot) {
   const impotCents = Math.round((profitCents * (pctImpot || 0)) / 100)
   return { taxesCents, impotCents, pctImpot, totalCents: taxesCents + impotCents }
 }
+
+// Répartition du virement entre tes 3 comptes :
+//   Le virement arrive dans ton COMPTE D'ENTREPRISE.
+//   - Réserve d'entreprise : le % choisi de ce qui reste après les taxes et l'impôt.
+//     Elle reste dans le compte d'entreprise (dépenses, formation, marketing…).
+//   - ① Virement entreprise → perso = virement reçu − réserve.
+//   - ② Virement perso → « Taxes et impôts masso » = taxes + impôt (la mise de côté).
+//   - Ton salaire = ce qui reste dans ton compte perso après le virement ②.
+// Exemple, 5 rendez-vous à 95 $ (30 % clinique, 40 % impôt, 25 % réserve) :
+//   reçu 332,50 → ① 289,12 · ② 158,99 · réserve 43,38 · salaire 130,13
+export function calculerRepartition(recuCents, miseDeCote, pctReserve) {
+  const disponibleCents = recuCents - miseDeCote.totalCents
+  const reserveCents = Math.max(0, Math.round((disponibleCents * (pctReserve || 0)) / 100))
+  const versPersoCents = recuCents - reserveCents
+  const versTaxesCents = miseDeCote.totalCents
+  return { pctReserve: pctReserve || 0, reserveCents, versPersoCents, versTaxesCents, salaireCents: versPersoCents - versTaxesCents }
+}
+
+// Le tableau de répartition de 1 à « max » rendez-vous payés par la clinique (même calcul que « + Revenu »).
+export function tableauRepartition({ tarifCents, pctFraisClinique, pctImpot, pctReserveEntreprise }, max = 24) {
+  return Array.from({ length: max }, (_, i) => {
+    const r = calculerRevenuClinique([{ tarifCents, nombre: i + 1 }], pctFraisClinique)
+    const miseDeCote = calculerMiseDeCote(r, pctImpot)
+    return {
+      nbRdv: i + 1,
+      honorairesCents: r.honorairesCents,
+      recuCents: r.netAttenduCents,
+      miseDeCote,
+      ...calculerRepartition(r.netAttenduCents, miseDeCote, pctReserveEntreprise),
+    }
+  })
+}

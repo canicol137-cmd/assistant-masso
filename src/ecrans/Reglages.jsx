@@ -12,6 +12,7 @@ export default function Reglages({ surRetour, surChangerPhrase }) {
   const [tarif, setTarif] = useState('')
   const [pctFrais, setPctFrais] = useState('')
   const [pctImpot, setPctImpot] = useState('')
+  const [pctReserve, setPctReserve] = useState('')
   const [message, setMessage] = useState('')
   const [coord, setCoord] = useState(null) // coordonnées professionnelles
   const [messageCoord, setMessageCoord] = useState('')
@@ -25,6 +26,7 @@ export default function Reglages({ surRetour, surChangerPhrase }) {
       setTarif(versChamp(r.tarifCents))
       setPctFrais(String(r.pctFraisClinique))
       setPctImpot(r.pctImpot == null ? '' : String(r.pctImpot))
+      setPctReserve(String(r.pctReserveEntreprise))
       setInfosLieux(r.infosLieux || [])
       setCoord({ nomTherapeute: r.nomTherapeute, numeroMembre: r.numeroMembre, nomClinique: r.nomClinique, courrielPro: r.courrielPro, telephonePro: r.telephonePro })
     })
@@ -58,10 +60,12 @@ export default function Reglages({ surRetour, surChangerPhrase }) {
     const tarifCents = enCents(tarif)
     const frais = Number(pctFrais.replace(',', '.'))
     const impot = pctImpot === '' ? null : Number(pctImpot.replace(',', '.'))
+    const reserve = Number(pctReserve.replace(',', '.'))
     if (!tarifCents) return setMessage('Vérifie le tarif.')
     if (!(frais >= 0 && frais <= 100)) return setMessage('Le % de la clinique doit être entre 0 et 100.')
     if (impot !== null && !(impot >= 0 && impot <= 100)) return setMessage("Le % pour l'impôt doit être entre 0 et 100.")
-    await enregistrerReglages({ tarifCents, pctFraisClinique: frais, pctImpot: impot })
+    if (!(pctReserve.trim() !== '' && reserve >= 0 && reserve <= 100)) return setMessage("Le % de réserve d'entreprise doit être entre 0 et 100.")
+    await enregistrerReglages({ tarifCents, pctFraisClinique: frais, pctImpot: impot, pctReserveEntreprise: reserve })
     setMessage('✅ Enregistré (et synchronisé avec ton autre appareil).')
   }
 
@@ -114,6 +118,11 @@ export default function Reglages({ surRetour, surChangerPhrase }) {
             <input inputMode="decimal" placeholder="%" value={pctImpot} onChange={(e) => setPctImpot(e.target.value)} />
           </label>
           <p className="info">Ce % est une estimation prudente, à valider avec un comptable (il dépend aussi de ton revenu d'entraîneur).</p>
+          <label className="champ">
+            % gardé en réserve dans le compte d'entreprise
+            <input inputMode="decimal" placeholder="%" value={pctReserve} onChange={(e) => setPctReserve(e.target.value)} />
+          </label>
+          <p className="info">Calculé sur ce qui reste du virement après les taxes et l'impôt. Sert à payer tes dépenses (huiles, formation, marketing…). Le reste est ton salaire.</p>
           <button className="gros-bouton principal" onClick={enregistrerFinances}>Enregistrer</button>
           {message && <p className="info">{message}</p>}
         </section>

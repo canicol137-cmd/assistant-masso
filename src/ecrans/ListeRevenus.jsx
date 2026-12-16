@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { listerRevenus } from '../donnees/revenus.js'
 import { aujourdhui, dateLisible, enDollars } from '../outils/argent.js'
 
-export default function ListeRevenus({ surOuvrir, surRetour }) {
+export default function ListeRevenus({ surOuvrir, surTableau, surRetour }) {
   const [revenus, setRevenus] = useState(null)
 
   useEffect(() => {
@@ -28,6 +28,8 @@ export default function ListeRevenus({ surOuvrir, surRetour }) {
           <p className="gros-chiffre">{enDollars(honorairesMois)}</p>
           <p className="info centre">d'honoraires · {clientsMois} client{clientsMois > 1 ? 's' : ''}</p>
         </section>
+
+        <button className="gros-bouton secondaire bouton-tableau" onClick={surTableau}>📋 Tableau de répartition (1 à 24 rendez-vous)</button>
 
         {revenus === null && <p className="info centre">Chargement…</p>}
         {revenus?.length === 0 && <p className="info centre">Aucun revenu pour l'instant.</p>}

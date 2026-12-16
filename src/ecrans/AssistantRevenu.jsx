@@ -1,11 +1,13 @@
 // Assistant « + Revenu » :
 //  Clinique : 1. Source  2. Rendez-vous  3. Virement reçu  4. Vérifier  → mise de côté
 //  Ailleurs : 1. Source  2. Montant      3. Vérifier                    → mise de côté
+// Après l'enregistrement : deux virements, un à la fois (PPPP) :
+//  ① compte d'entreprise → compte perso, puis ② compte perso → « Taxes et impôts masso ».
 // Sert aussi à CORRIGER un revenu (props « id » et « initial »).
 import { useEffect, useMemo, useState } from 'react'
 import { ajouterRevenu, corrigerRevenu, modifierRevenu } from '../donnees/revenus.js'
 import { enregistrerReglages, lireReglages } from '../donnees/reglages.js'
-import { calculerMiseDeCote, calculerRevenuAutre, calculerRevenuClinique } from '../outils/calculs.js'
+import { calculerMiseDeCote, calculerRepartition, calculerRevenuAutre, calculerRevenuClinique } from '../outils/calculs.js'
 import { aujourdhui, enCents, enDollars, versChamp } from '../outils/argent.js'
 
 export default function AssistantRevenu({ id, initial, dateParDefaut, surTermine, surQuitter }) {
@@ -16,6 +18,8 @@ export default function AssistantRevenu({ id, initial, dateParDefaut, surTermine
   const [erreur, setErreur] = useState('')
   const [occupe, setOccupe] = useState(false)
   const [enregistre, setEnregistre] = useState(null) // { id, contenu } après l'enregistrement
+  // Virement à faire après l'enregistrement : 1 = entreprise → perso, 2 = perso → « Taxes et impôts masso »
+  const [pasVirement, setPasVirement] = useState(initial?.virementPersoFait || initial?.miseDeCoteFaite ? 2 : 1)
 
   // Clinique : lignes de rendez-vous (tarif + nombre)
   const [lignes, setLignes] = useState(initial?.lignes?.map((l) => ({ tarif: versChamp(l.tarifCents), nombre: l.nombre })) ?? null)
@@ -56,6 +60,7 @@ export default function AssistantRevenu({ id, initial, dateParDefaut, surTermine
   const pctImpotNombre = pctImpot.trim() === '' ? null : Number(pctImpot.replace(',', '.'))
   const pctImpotValide = pctImpotNombre !== null && !Number.isNaN(pctImpotNombre) && pctImpotNombre >= 0 && pctImpotNombre <= 100
   const miseDeCote = calcul ? calculerMiseDeCote(calcul, pctImpotNombre) : null
+  const repartition = miseDeCote && recuCents != null ? calculerRepartition(recuCents, miseDeCote, reglages?.pctReserveEntreprise) : null
 
   const noms = source === 'autre' ? ['Source', 'Montant', 'Vérifier'] : ['Source', 'Rendez-vous', 'Virement', 'Vérifier']
   const derniere = noms.length
@@ -115,6 +120,8 @@ export default function AssistantRevenu({ id, initial, dateParDefaut, surTermine
         montantRecuCents: recuCents,
         ecartCents,
         miseDeCote,
+        repartition,
+        virementPersoFait: initial?.virementPersoFait ?? initial?.miseDeCoteFaite ?? false,
         miseDeCoteFaite: initial?.miseDeCoteFaite ?? false,
         note: note.trim(),
         statut: initial?.statut ?? 'actif',
@@ -129,37 +136,63 @@ export default function AssistantRevenu({ id, initial, dateParDefaut, surTermine
     setOccupe(false)
   }
 
+  async function virementPersoFait() {
+    const contenu = { ...enregistre.contenu, virementPersoFait: true }
+    await modifierRevenu(enregistre.id, enregistre.contenu, { virementPersoFait: true })
+    setEnregistre({ ...enregistre, contenu })
+    setPasVirement(2)
+  }
+
   async function miseDeCoteFaite() {
-    await modifierRevenu(enregistre.id, enregistre.contenu, { miseDeCoteFaite: true })
+    await modifierRevenu(enregistre.id, enregistre.contenu, { virementPersoFait: true, miseDeCoteFaite: true })
     surTermine()
   }
 
-  // ---- Écran final : combien mettre de côté ----
-  if (enregistre)
+  // ---- Écrans finaux : les deux virements, un à la fois ----
+  if (enregistre) {
+    const c = enregistre.contenu
+    const rep = c.repartition
     return (
       <div className="page">
         <main className="contenu">
-          <section className="carte-pas">
-            <p className="etiquette">— Ton prochain petit pas —</p>
-            <p className="grand-emoji" aria-hidden="true">🏦</p>
-            <h2>Vire {enDollars(enregistre.contenu.miseDeCote.totalCents)}</h2>
-            <p>dans ton compte « Taxes et impôts masso »</p>
-            <dl className="resume petit">
-              <dt>Taxes à remettre</dt><dd>{enDollars(enregistre.contenu.miseDeCote.taxesCents)}</dd>
-              <dt>Impôt, RRQ, RQAP ({enregistre.contenu.miseDeCote.pctImpot} %)</dt><dd>{enDollars(enregistre.contenu.miseDeCote.impotCents)}</dd>
-            </dl>
-            {enregistre.contenu.miseDeCoteFaite ? (
-              <button className="gros-bouton principal" onClick={surTermine}>Terminé</button>
-            ) : (
-              <>
-                <button className="gros-bouton principal" onClick={miseDeCoteFaite}>✅ C'est fait</button>
-                <button className="gros-bouton secondaire" onClick={surTermine}>Plus tard (je te le rappellerai)</button>
-              </>
-            )}
-          </section>
+          {pasVirement === 1 && rep ? (
+            <section className="carte-pas">
+              <p className="etiquette">— Virement 1 sur 2 —</p>
+              <p className="grand-emoji" aria-hidden="true">🏢</p>
+              <h2>Vire {enDollars(rep.versPersoCents)}</h2>
+              <p>de ton compte d'entreprise vers ton compte perso</p>
+              <dl className="resume petit">
+                <dt>Virement reçu</dt><dd>{enDollars(c.montantRecuCents)}</dd>
+                <dt>Réserve d'entreprise ({rep.pctReserve} %), reste dans le compte d'entreprise</dt><dd>{enDollars(rep.reserveCents)}</dd>
+              </dl>
+              <button className="gros-bouton principal" onClick={virementPersoFait}>✅ C'est fait</button>
+              <button className="gros-bouton secondaire" onClick={surTermine}>Plus tard (je te le rappellerai)</button>
+            </section>
+          ) : (
+            <section className="carte-pas">
+              <p className="etiquette">— Virement 2 sur 2 —</p>
+              <p className="grand-emoji" aria-hidden="true">🏦</p>
+              <h2>Vire {enDollars(c.miseDeCote.totalCents)}</h2>
+              <p>de ton compte perso vers « Taxes et impôts masso »</p>
+              <dl className="resume petit">
+                <dt>Taxes à remettre</dt><dd>{enDollars(c.miseDeCote.taxesCents)}</dd>
+                <dt>Impôt, RRQ, RQAP ({c.miseDeCote.pctImpot} %)</dt><dd>{enDollars(c.miseDeCote.impotCents)}</dd>
+                {rep && <><dt>Ton salaire (reste dans ton compte perso)</dt><dd>{enDollars(rep.salaireCents)}</dd></>}
+              </dl>
+              {c.miseDeCoteFaite ? (
+                <button className="gros-bouton principal" onClick={surTermine}>Terminé</button>
+              ) : (
+                <>
+                  <button className="gros-bouton principal" onClick={miseDeCoteFaite}>✅ C'est fait</button>
+                  <button className="gros-bouton secondaire" onClick={surTermine}>Plus tard (je te le rappellerai)</button>
+                </>
+              )}
+            </section>
+          )}
         </main>
       </div>
     )
+  }
 
   return (
     <div className="page">
