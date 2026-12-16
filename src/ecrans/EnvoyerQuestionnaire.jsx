@@ -44,33 +44,37 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surR
   }
 
   const quand = dateHeureRdv(rdvDate, rdvHeure) // « le jeudi 17 décembre à 10 h 30 »
-  const quandCourt = quand.replace(/^le /, '').replace(/^./, (c) => c.toUpperCase()) // « Jeudi 17 décembre à 10 h 30 »
+  const quandCourt = quand.replace(/^le /, '') // « jeudi 17 décembre à 10 h 30 » (minuscule, comme en français)
   const bonjour = `Bonjour${prenom.trim() ? ' ' + prenom.trim() : ''},`
   const r = reglages || {}
+  const nomPro = r.nomTherapeute || invitation?.nomTherapeute || ''
   const signature = [
-    r.nomTherapeute,
+    nomPro,
     `Massothérapeute${r.numeroMembre ? `, membre du RMPQ (n° ${r.numeroMembre})` : ''}`,
     r.nomClinique,
     [r.telephonePro, r.courrielPro].filter(Boolean).join(' · '),
   ].filter(Boolean).join('\n')
+  // « votre rendez-vous en massothérapie du jeudi 17 décembre à 10 h 30 » / « votre prochain rendez-vous en massothérapie »
+  const leRdv = quand ? `votre rendez-vous en massothérapie du ${quandCourt}` : 'votre prochain rendez-vous en massothérapie'
 
-  // TEXTO : court, sur quelques lignes
+  // TEXTO / MESSENGER : court, mais soigné
   const message = invitation && [
     bonjour,
-    `Voici votre questionnaire de santé à remplir avant votre massothérapie${quand ? ` ${quand}` : ''}${lieu.trim() ? ` (${lieu.trim()})` : ''}. Environ 5 minutes, lien sécurisé :`,
+    `En vue de ${leRdv}${lieu.trim() ? ` (${lieu.trim()})` : ''}, je vous invite à remplir votre questionnaire de santé en ligne. Cela ne prend qu'environ cinq minutes :`,
     invitation.lien,
-    `Merci et à bientôt!\n${r.nomTherapeute || invitation.nomTherapeute}`,
-  ].join('\n\n')
+    'Ce lien est personnel et sécurisé. Au plaisir de vous rencontrer!',
+    `${nomPro}${nomPro ? ', massothérapeute' : ''}`,
+  ].filter(Boolean).join('\n\n')
 
   // COURRIEL : présentation professionnelle, avec signature
   const courrielTexte = invitation && [
     bonjour,
-    "Afin de bien préparer votre séance de massothérapie, je vous invite à remplir votre questionnaire de santé ainsi que les formulaires de consentement en ligne. Cela prend environ 5 minutes.",
-    [quandCourt && `Rendez-vous : ${quandCourt}`, lieu.trim() && `Lieu : ${lieu.trim()}`].filter(Boolean).join('\n'),
-    `Pour remplir le questionnaire :\n${invitation.lien}`,
-    "Ce lien est personnel et sécurisé : il est valide 14 jours et ne peut être utilisé qu'une seule fois. Vos réponses demeurent confidentielles.",
+    `En vue de ${leRdv}, je vous invite à remplir votre questionnaire de santé ainsi que les formulaires de consentement en ligne. Cela ne prend qu'environ cinq minutes et me permettra de préparer une séance adaptée à vos besoins.`,
+    [quandCourt && `Date : ${quandCourt}`, lieu.trim() && `Lieu : ${lieu.trim()}`].filter(Boolean).join('\n'),
+    `Questionnaire de santé :\n${invitation.lien}`,
+    "Ce lien est personnel et sécurisé. Il demeure valide pendant 14 jours et ne peut être utilisé qu'une seule fois. Vos renseignements sont traités de façon confidentielle.",
     infosDuLieu(lieu, r.infosLieux, r.nomTherapeute), // accès, stationnement, réservation en ligne… (selon le lieu)
-    "N'hésitez pas à me contacter si vous avez des questions.",
+    "Pour toute question, n'hésitez pas à communiquer avec moi.",
     'Au plaisir de vous rencontrer,',
     signature,
   ].filter(Boolean).join('\n\n')
@@ -85,7 +89,9 @@ export default function EnvoyerQuestionnaire({ client, clientId, surRetour, surR
     window.open(url, '_blank') // APRÈS la copie : ouvrir Gmail fait perdre le focus à l'app
     setGmailOuvert(true)
   }
-  const sujet = `Votre questionnaire de santé${quandCourt ? ` – rendez-vous du ${quandCourt.split(' à ')[0].toLowerCase()}` : ' – massothérapie'}`
+  const sujet = quandCourt
+    ? `Questionnaire de santé – Rendez-vous en massothérapie du ${quandCourt.split(' à ')[0]}`
+    : 'Questionnaire de santé – Votre rendez-vous en massothérapie'
   const tel = telephone.replace(/[^\d+]/g, '')
   // Téléphone ou tablette? (sur PC, le lien « texto » n'a souvent rien pour l'ouvrir)
   const telephoneMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)

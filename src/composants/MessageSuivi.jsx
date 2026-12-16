@@ -23,7 +23,7 @@ export default function MessageSuivi({ client, seance }) {
     setInfo('')
     try {
       const [{ resultat, coutCents }, reglages] = await Promise.all([demanderIA('conseils', donneesSeance(client, seance)), lireReglages()])
-      const signature = [reglages.nomTherapeute, reglages.nomClinique, reglages.telephonePro].filter(Boolean).join('\n')
+      const signature = [reglages.nomTherapeute, reglages.nomTherapeute ? 'Massothérapeute' : '', reglages.nomClinique, reglages.telephonePro].filter(Boolean).join('\n')
       setCourrielPro(reglages.courrielPro || '')
       setSignature(signature)
       setMessage(resultat.message.replaceAll('{prenom}', client.prenom || '') + (signature ? `\n\n${signature}` : ''))

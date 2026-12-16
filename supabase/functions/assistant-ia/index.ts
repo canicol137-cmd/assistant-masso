@@ -126,7 +126,7 @@ const FormatMedexa = z.object({
 
 // ---------- Tâche 6 : message de conseils au client ----------
 const FormatConseils = z.object({
-  message: z.string().describe("Court message chaleureux et professionnel au client (vouvoiement, 400 à 700 caractères) : remerciement, 1 ou 2 conseils simples tirés de la séance qui se glissent dans la routine du client, rappel du prochain rendez-vous s'il est prévu. Commence par « Bonjour {prenom}, » (garde {prenom} tel quel) et termine sans signature."),
+  message: z.string().describe("Court message chaleureux et professionnel au client (vouvoiement, 400 à 700 caractères), en paragraphes courts séparés par une ligne vide : remerciement, 1 ou 2 conseils simples tirés de la séance qui se glissent dans la routine du client, rappel du prochain rendez-vous s'il est prévu. Commence par « Bonjour {prenom}, » (garde {prenom} tel quel) et termine par une formule de politesse courte (ex. « Au plaisir de vous revoir, »), sans signature."),
 });
 
 const TACHES: Record<string, { consigne: string; format: z.ZodTypeAny; max: number }> = {
@@ -151,6 +151,7 @@ const TACHES: Record<string, { consigne: string; format: z.ZodTypeAny; max: numb
 Appuie-toi sur la théorie de l'autodétermination pour que l'envie de faire les conseils et de revenir vienne du client lui-même (motivation intrinsèque), sans pression ni culpabilité :
 - AUTONOMIE : propose, ne prescris pas. Offre un choix (« si ça vous tente », « choisissez celui qui vous fait le plus de bien »), explique brièvement le POURQUOI en lien avec ce que le client a lui-même ressenti ou dit pendant la séance. Aucun « vous devez », « il faut », « n'oubliez pas ».
 - COMPÉTENCE : 1 ou 2 conseils au maximum, très simples, qui se glissent dans un moment déjà présent de sa journée (sous la douche, au réveil, devant la télé, en attendant le café) : aucun effort ni temps supplémentaire à prévoir. Souligne un progrès ou une bonne chose qu'il a déjà faite.
+- FRANÇAIS SOIGNÉ ET PROFESSIONNEL (français du Québec) : phrases complètes et courtes, sans faute. Expressions justes : « votre séance de massothérapie », « votre rendez-vous en massothérapie », « votre prochain rendez-vous » — jamais « votre massothérapie » ni « votre masso ». Pas d'emoji, pas de familiarité.
 - AFFILIATION : ton chaleureux et personnel, fais un lien avec un moment de la séance, montre que tu es curieux de savoir comment il se sentira; invite à en reparler à la prochaine séance (sans vendre de rendez-vous).`,
     format: FormatConseils, max: 2000,
   },

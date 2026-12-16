@@ -2,7 +2,7 @@
 // Ils sont rangés comme une écriture chiffrée : ils se synchronisent donc
 // entre ton téléphone et ton PC, et chaque changement garde un historique.
 import { ajouterVersion, dernieresVersions } from './base.js'
-import { INFOS_LIEUX_PAR_DEFAUT } from './infosLieux.js'
+import { ANCIEN_TEXTE_NADO, INFOS_LIEUX_PAR_DEFAUT } from './infosLieux.js'
 
 const TYPE = 'reglages'
 const ID = '00000000-0000-4000-8000-000000000001' // toujours le même identifiant
@@ -38,7 +38,9 @@ export async function lireReglages() {
   // eslint-disable-next-line no-unused-vars
   const { id, version, enregistreLe, ...valeurs } = r || {}
   const r2 = { ...REGLAGES_PAR_DEFAUT, ...valeurs }
-  return { ...r2, courrielPro: nettoyerCourriel(r2.courrielPro) }
+  // Texte de Nado révisé : si tu avais encore l'ancien texte (non modifié), on prend le nouveau
+  const infosLieux = (r2.infosLieux || []).map((x) => (x.texte?.trim() === ANCIEN_TEXTE_NADO.trim() ? { ...x, texte: INFOS_LIEUX_PAR_DEFAUT[0].texte } : x))
+  return { ...r2, infosLieux, courrielPro: nettoyerCourriel(r2.courrielPro) }
 }
 
 // Faute de frappe fréquente au téléphone : « nom,famille@gmail,com » → « nom.famille@gmail.com »
