@@ -8,12 +8,14 @@ import { toutesLesSeances } from './donnees/seances.js'
 import { nombreReponsesEnAttente } from './synchro/questionnaires.js'
 import { JOURS_RAPPEL, derniereImportation } from './donnees/rencontres.js'
 import { declarationAFaire } from './donnees/taxes.js'
+import { echeancesAVenir } from './donnees/rapportAnnuel.js'
+import { enregistrerReglages } from './donnees/reglages.js'
 import { aujourdhui, enDollars } from './outils/argent.js'
 import { synchroniser, useEtatSynchro } from './synchro/synchroniser.js'
 
 // Choisit LE prochain petit pas. Priorité : argent à mettre de côté → reçu manquant
 // → premier revenu → première dépense → rien d'urgent.
-function prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer) {
+function prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer, echeance) {
   // 0. Un client a rempli son questionnaire en ligne
   if (recus > 0)
     return {
@@ -42,6 +44,18 @@ function prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer
       texte: `Trimestre ${aDeclarer.nom} : étape 1 sur 5.`,
       bouton: 'Commencer',
       action: { nom: 'taxes' },
+    }
+  }
+  // 3. Échéance fiscale proche (solde 30 avril, déclaration 15 juin, acomptes)
+  if (echeance) {
+    const jours = Math.ceil((new Date(echeance.date + 'T23:59:59') - Date.now()) / 86400000)
+    return {
+      emoji: '📅',
+      titre: `${echeance.titre} (${jours <= 0 ? "aujourd'hui" : `dans ${jours} jour${jours > 1 ? 's' : ''}`})`,
+      texte: echeance.texte,
+      bouton: echeance.id.endsWith('declaration') ? 'Voir le rapport annuel' : null,
+      action: { nom: 'rapportAnnuel' },
+      fait: echeance.id,
     }
   }
   const aMettreDeCote = revenus.filter((r) => r.statut === 'actif' && !r.miseDeCoteFaite)
@@ -112,6 +126,7 @@ export default function Accueil({ naviguer, surVerrouiller }) {
   const [recus, setRecus] = useState(0) // questionnaires reçus en ligne
   const [derniereWispr, setDerniereWispr] = useState(undefined)
   const [aDeclarer, setADeclarer] = useState(undefined)
+  const [rappelsFaits, setRappelsFaits] = useState([])
   const [objectif, setObjectif] = useState(5)
   const synchro = useEtatSynchro()
 
@@ -123,11 +138,20 @@ export default function Accueil({ naviguer, surVerrouiller }) {
     nombreReponsesEnAttente().then(setRecus).catch(() => setRecus(0))
     derniereImportation().then(setDerniereWispr)
     declarationAFaire(aujourdhui()).then(setADeclarer)
-    lireReglages().then((r) => setObjectif(r.objectifClientsSemaine))
+    lireReglages().then((r) => {
+      setObjectif(r.objectifClientsSemaine)
+      setRappelsFaits(r.rappelsFaits || [])
+    })
   }, [synchro.recus])
 
   const pret = depenses && revenus && seances && derniereWispr !== undefined && aDeclarer !== undefined
-  const pas = pret ? prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer) : null
+  const echeance = echeancesAVenir(aujourdhui()).find((e) => !rappelsFaits.includes(e.id))
+  const pas = pret ? prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer, echeance) : null
+  async function rappelFait(id) {
+    const l = [...rappelsFaits, id]
+    setRappelsFaits(l)
+    await enregistrerReglages({ rappelsFaits: l })
+  }
 
   // Tableau de bord
   const mois = aujourdhui().slice(0, 7)
@@ -158,6 +182,7 @@ export default function Accueil({ naviguer, surVerrouiller }) {
             {pas.bouton && (
               <button className="gros-bouton principal" onClick={() => naviguer(pas.action)}>{pas.bouton}</button>
             )}
+            {pas.fait && <button className="lien centre" onClick={() => rappelFait(pas.fait)}>✅ C'est fait</button>}
           </section>
         )}
 
@@ -189,6 +214,7 @@ export default function Accueil({ naviguer, surVerrouiller }) {
 
         <div className="actions-grille">
           <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'taxes' })}>🧾 TPS/TVQ</button>
+          <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'rapportAnnuel' })}>📊 Rapport annuel</button>
           <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'kilometrage' })}>🚗 Kilométrage</button>
           <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'rencontres' })}>🎙️ Mes rencontres</button>
         </div>

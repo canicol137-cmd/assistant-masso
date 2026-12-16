@@ -3,7 +3,7 @@
 // Utilise pdf.js (Mozilla), chargé seulement quand on ouvre la visionneuse.
 import { useEffect, useRef, useState } from 'react'
 
-export default function VisionneusePdf({ pdf, surFermer }) {
+export default function VisionneusePdf({ pdf, surFermer, texteTelecharger = 'Télécharger pour Medexa' }) {
   const conteneur = useRef(null)
   const [etat, setEtat] = useState('chargement') // 'chargement' | 'pret' | 'erreur'
   const [zoom, setZoom] = useState(1) // 1 = largeur de l'écran; jusqu'à 2,5 pour lire les petits détails
@@ -62,7 +62,7 @@ export default function VisionneusePdf({ pdf, surFermer }) {
         <button aria-label="Agrandir" disabled={zoom >= 2.5} onClick={() => setZoom(Math.min(2.5, zoom + 0.5))}>+</button>
       </div>
       <div className="pied-visionneuse">
-        <button className="gros-bouton principal" onClick={pdf.telecharger}>⬇️ Télécharger pour Medexa</button>
+        <button className="gros-bouton principal" onClick={pdf.telecharger}>⬇️ {texteTelecharger}</button>
       </div>
     </div>
   )

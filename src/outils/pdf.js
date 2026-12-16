@@ -67,7 +67,7 @@ async function creerDocument(titre, client, reglages) {
   doc.setFont('helvetica', 'bold').setFontSize(15).setTextColor(...MARINE).text(propre(titre), MARGE, y)
   y += 7
   doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(30, 30, 30)
-  doc.text(`Client : ${propre(client.prenom)} ${propre(client.nom)} — né(e) le ${dateFr(client.dateNaissance)} (${age(client.dateNaissance)} ans)`, MARGE, y)
+  if (client) doc.text(`Client : ${propre(client.prenom)} ${propre(client.nom)} — né(e) le ${dateFr(client.dateNaissance)} (${age(client.dateNaissance)} ans)`, MARGE, y)
   y += 8
 
   const place = (h) => {
@@ -355,4 +355,29 @@ export async function pdfQuestionnaire(client, reglages) {
   const date = (c.questionnaireSigneLe || new Date().toISOString()).slice(0, 10)
   const fichier = (t) => (t || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-|-$/g, '')
   return e.terminer(`${fichier(c.nom).toUpperCase()}_${fichier(c.prenom)}_Questionnaire-sante-Massotherapie_${date}.pdf`, `Dossier Massothérapie — Questionnaire de santé · ${reglages.nomTherapeute}`)
+}
+
+// ---------- Rapport annuel (TP-80) pour toi ou ton comptable ----------
+export async function pdfRapportAnnuel(r, reglages) {
+  const $ = (c) => `${((c || 0) / 100).toFixed(2).replace('.', ',')} $`
+  const e = await creerDocument(`Rapport annuel ${r.annee} — revenus et dépenses d'entreprise`, null, reglages)
+  e.section('Revenus (TP-80)')
+  e.ligne('110 Honoraires (taxes incluses)', $(r.l110))
+  e.ligne('114 TPS/TVQ incluses', $(r.l114))
+  e.ligne('120 Revenus sans taxes', $(r.l120))
+  e.section('Dépenses (TP-80, sans la TPS/TVQ récupérée)')
+  for (const l of r.lignes.filter((x) => x.cents)) e.ligne(`${l.ligne} ${l.nom}`, $(l.cents) + (l.aConfirmer ? ` (${l.aConfirmer})` : ''))
+  e.ligne('Total des dépenses', $(r.totalDepenses))
+  if (r.vehiculeBrut) e.ligne('Véhicule (détail)', `${$(r.vehiculeBrut)} × ${r.pctVehicule != null ? `${r.pctVehicule} % d'usage d'affaires` : '% d\'affaires inconnu (odomètre manquant)'}`)
+  e.section('Résultat')
+  e.ligne('Bénéfice net estimé', $(r.beneficeNet))
+  if (r.exclues.length) e.ligne('Non déduites', r.exclues.map((d) => `${d.date} ${d.fournisseur || ''} ${$(d.montantCents)}`).join(' · '))
+  e.section('Hypothèses à valider avec un comptable')
+  e.paragraphe([
+    'Méthode régulière de TPS/TVQ (taxes récupérées en CTI/RTI, donc exclues des dépenses).',
+    'Ligne 232 : inclut les frais de location retenus par la clinique.',
+    'Ligne 218 : partie déductible des repas à confirmer. Ligne 240 : amortissement à calculer.',
+    'Fédéral (T2125) : mêmes montants par catégorie, numéros de ligne à confirmer.',
+  ].join('\n'))
+  return e.terminer(`Rapport-annuel-${r.annee}.pdf`, `Rapport annuel ${r.annee} · ${reglages.nomTherapeute}`)
 }
