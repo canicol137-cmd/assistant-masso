@@ -33,6 +33,7 @@ import ImporterMedexa from './ecrans/ImporterMedexa.jsx'
 import AssistantTaxes from './ecrans/AssistantTaxes.jsx'
 import MesDeplacements from './ecrans/MesDeplacements.jsx'
 import RapportAnnuel from './ecrans/RapportAnnuel.jsx'
+import RegistresLoi25 from './ecrans/RegistresLoi25.jsx'
 import { delaiVerrouillageMinutes } from './parametres.js'
 import { demarrerSession, prolongerSession, reprendreSession, terminerSession } from './securite/session.js'
 
@@ -150,7 +151,8 @@ export default function App() {
         surCorriger={(initial, etapeDepart) => naviguer({ nom: 'depense', id: ecran.id, initial, etapeDepart })} />
     )
   else if (ecran.nom === 'synchro') contenu = <ActiverSynchro surTermine={() => changerPile([ACCUEIL])} surQuitter={retour} surDejaCompte={() => naviguer({ nom: 'reconnecter' })} />
-  else if (ecran.nom === 'reglages') contenu = <Reglages surRetour={retour} surChangerPhrase={() => naviguer({ nom: 'changerPhrase' })} />
+  else if (ecran.nom === 'reglages') contenu = <Reglages surRetour={retour} surChangerPhrase={() => naviguer({ nom: 'changerPhrase' })} surRegistres={() => naviguer({ nom: 'registresLoi25' })} />
+  else if (ecran.nom === 'registresLoi25') contenu = <RegistresLoi25 surRetour={retour} />
   else if (ecran.nom === 'changerPhrase') contenu = <ChangerPhrase surRetour={retour} />
   else if (ecran.nom === 'planSoin') contenu = <PlanSoin id={ecran.id} surRetour={retour} />
   else if (ecran.nom === 'renseigner') contenu = <MeRenseigner surRetour={retour} />

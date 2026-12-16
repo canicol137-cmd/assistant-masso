@@ -28,6 +28,18 @@ export default function FicheClient({ id, surPlanSoin, surRenseigner, surEnvoyer
 
   if (!versions) return <p className="info centre">Chargement…</p>
   const c = versions.at(-1).contenu
+
+  // Portabilité (Loi 25) : le dossier complet du client dans un format structuré (JSON), à lui remettre de façon sécuritaire
+  function exporterDossier() {
+    // eslint-disable-next-line no-unused-vars
+    const { signatureQuestionnaire, ...dossier } = c
+    const donnees = { exporteLe: new Date().toISOString(), dossier, seances }
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(donnees, null, 2)], { type: 'application/json' }))
+    a.download = `${(c.nom || 'client').toUpperCase()}_${c.prenom || ''}_dossier.json`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+  }
   const alertes = calculerAlertes(c)
   const reponsesOui = QUESTIONS_SANTE.filter((q) => c.sante?.[q.id]?.oui === true)
 
@@ -182,6 +194,7 @@ export default function FicheClient({ id, surPlanSoin, surRenseigner, surEnvoyer
 
         <div className="navigation">
           <button className="gros-bouton secondaire" onClick={() => surMettreAJour(c)}>✏️ Mettre à jour le dossier</button>
+          <button className="lien centre" onClick={exporterDossier}>📦 Exporter son dossier (portabilité, Loi 25)</button>
           <button className="gros-bouton secondaire" onClick={() => surEnvoyerQuestionnaire(c)}>📨 Envoyer le questionnaire</button>
         </div>
 

@@ -8,7 +8,7 @@ import { courrielSynchro } from '../synchro/compte.js'
 import { formaterCout, resumeMois } from '../donnees/usageIA.js'
 import { creerSauvegarde, derniereSauvegarde, restaurerSauvegarde } from '../donnees/sauvegarde.js'
 
-export default function Reglages({ surRetour, surChangerPhrase }) {
+export default function Reglages({ surRetour, surChangerPhrase, surRegistres }) {
   const [delai, setDelai] = useState(delaiVerrouillageMinutes())
   const [tarif, setTarif] = useState('')
   const [pctFrais, setPctFrais] = useState('')
@@ -173,6 +173,12 @@ export default function Reglages({ surRetour, surChangerPhrase }) {
             : <p className="info">La synchronisation n'est pas active sur cet appareil.</p>}
           <p className="info">Phrase secrète oubliée ou à remplacer? Fais-le depuis un appareil déjà déverrouillé (ton PC, par exemple).</p>
           <button className="gros-bouton secondaire" onClick={surChangerPhrase}>🔑 Changer ma phrase secrète</button>
+        </section>
+
+        <section className="carte">
+          <h2>🔐 Loi 25</h2>
+          <p className="info">Responsable de la protection des renseignements personnels : <strong>{coord?.nomTherapeute || 'toi'}</strong> (travailleur autonome).</p>
+          <button className="gros-bouton secondaire" onClick={surRegistres}>📒 Registres : incidents, plaintes, demandes d'accès</button>
         </section>
 
         <section className="carte">
