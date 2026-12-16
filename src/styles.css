@@ -498,3 +498,16 @@ p.alerte { margin: 0; font-weight: 700; }
 .tableau-repartition th:first-child, .tableau-repartition td:first-child { text-align: center; }
 .tableau-repartition tbody tr { cursor: pointer; }
 .tableau-repartition tr.choisie td { background: var(--marine-pale); font-weight: 700; color: var(--marine); }
+
+/* Documents (guide, EFVP) */
+.document h2 { margin: 18px 0 8px; } .document h3 { margin: 16px 0 6px; color: var(--marine); }
+.document p { line-height: 1.5; margin: 0 0 10px; }
+.liste-doc { margin: 0 0 12px; padding-left: 22px; line-height: 1.5; }
+.tableau-doc { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0 0 12px; }
+.tableau-doc th, .tableau-doc td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--marine-pale); }
+.tableau-doc th { color: var(--gris); font-size: 0.78rem; }
+.document code { background: var(--marine-pale); padding: 1px 4px; border-radius: 4px; font-size: 0.85em; }
+.document { min-width: 0; overflow-wrap: anywhere; }
+.document a { word-break: break-all; }
+.carte:has(.document) { min-width: 0; max-width: 100%; overflow: hidden; }
+.tableau-doc td:first-child, .tableau-doc th { overflow-wrap: normal; word-break: normal; min-width: 6.5em; }

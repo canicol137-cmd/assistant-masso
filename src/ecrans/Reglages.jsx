@@ -11,7 +11,7 @@ import { ANNEES_CONSERVATION, dossiersEchus, finsDeConservation, prochaineEchean
 import { listerClients } from '../donnees/clients.js'
 import { toutesLesSeances } from '../donnees/seances.js'
 
-export default function Reglages({ surRetour, surChangerPhrase, surRegistres }) {
+export default function Reglages({ surRetour, surChangerPhrase, surRegistres, surDocuments }) {
   const [delai, setDelai] = useState(delaiVerrouillageMinutes())
   const [tarif, setTarif] = useState('')
   const [pctFrais, setPctFrais] = useState('')
@@ -184,6 +184,7 @@ export default function Reglages({ surRetour, surChangerPhrase, surRegistres }) 
           <h2>🔐 Loi 25</h2>
           <p className="info">Responsable de la protection des renseignements personnels : <strong>{coord?.nomTherapeute || 'toi'}</strong> (travailleur autonome).</p>
           <button className="gros-bouton secondaire" onClick={surRegistres}>📒 Registres : incidents, plaintes, demandes d'accès</button>
+          <button className="gros-bouton secondaire" onClick={surDocuments}>📚 Documents : guide de l'app et EFVP</button>
           <p className="sous-titre-carte">Conservation des dossiers</p>
           <p className="info">{ANNEES_CONSERVATION} ans après le dernier soin (règle de l'AMS; le RMPQ exige au moins 5 ans). L'app ne détruit rien d'elle-même : elle te prévient.</p>
           {fins && (dossiersEchus(fins, aujourdhui()).length
