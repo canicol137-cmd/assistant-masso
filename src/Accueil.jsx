@@ -7,12 +7,13 @@ import { lireReglages } from './donnees/reglages.js'
 import { toutesLesSeances } from './donnees/seances.js'
 import { nombreReponsesEnAttente } from './synchro/questionnaires.js'
 import { JOURS_RAPPEL, derniereImportation } from './donnees/rencontres.js'
+import { declarationAFaire } from './donnees/taxes.js'
 import { aujourdhui, enDollars } from './outils/argent.js'
 import { synchroniser, useEtatSynchro } from './synchro/synchroniser.js'
 
 // Choisit LE prochain petit pas. Priorité : argent à mettre de côté → reçu manquant
 // → premier revenu → première dépense → rien d'urgent.
-function prochainPas(depenses, revenus, seances, recus, derniereWispr) {
+function prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer) {
   // 0. Un client a rempli son questionnaire en ligne
   if (recus > 0)
     return {
@@ -32,6 +33,17 @@ function prochainPas(depenses, revenus, seances, recus, derniereWispr) {
       bouton: 'Ouvrir la note',
       action: { nom: 'detailSeance', id: brouillon.id, clientId: brouillon.clientId },
     }
+  // 2. Déclaration TPS/TVQ d'un trimestre terminé
+  if (aDeclarer) {
+    const jours = Math.ceil((new Date(aDeclarer.echeance + 'T23:59:59') - Date.now()) / 86400000)
+    return {
+      emoji: '🧾',
+      titre: jours >= 0 ? `Déclaration TPS/TVQ dans ${jours} jour${jours > 1 ? 's' : ''}` : `Déclaration TPS/TVQ en retard de ${-jours} jour${-jours > 1 ? 's' : ''}`,
+      texte: `Trimestre ${aDeclarer.nom} : étape 1 sur 5.`,
+      bouton: 'Commencer',
+      action: { nom: 'taxes' },
+    }
+  }
   const aMettreDeCote = revenus.filter((r) => r.statut === 'actif' && !r.miseDeCoteFaite)
   if (aMettreDeCote.length > 0) {
     const total = aMettreDeCote.reduce((s, r) => s + r.miseDeCote.totalCents, 0)
@@ -99,6 +111,7 @@ export default function Accueil({ naviguer, surVerrouiller }) {
   const [seances, setSeances] = useState(null)
   const [recus, setRecus] = useState(0) // questionnaires reçus en ligne
   const [derniereWispr, setDerniereWispr] = useState(undefined)
+  const [aDeclarer, setADeclarer] = useState(undefined)
   const [objectif, setObjectif] = useState(5)
   const synchro = useEtatSynchro()
 
@@ -109,11 +122,12 @@ export default function Accueil({ naviguer, surVerrouiller }) {
     toutesLesSeances().then(setSeances)
     nombreReponsesEnAttente().then(setRecus).catch(() => setRecus(0))
     derniereImportation().then(setDerniereWispr)
+    declarationAFaire(aujourdhui()).then(setADeclarer)
     lireReglages().then((r) => setObjectif(r.objectifClientsSemaine))
   }, [synchro.recus])
 
-  const pret = depenses && revenus && seances && derniereWispr !== undefined
-  const pas = pret ? prochainPas(depenses, revenus, seances, recus, derniereWispr) : null
+  const pret = depenses && revenus && seances && derniereWispr !== undefined && aDeclarer !== undefined
+  const pas = pret ? prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer) : null
 
   // Tableau de bord
   const mois = aujourdhui().slice(0, 7)
@@ -173,7 +187,10 @@ export default function Accueil({ naviguer, surVerrouiller }) {
           <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'liste' })}>Mes dépenses</button>
         </div>
 
-        <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'rencontres' })}>🎙️ Mes rencontres</button>
+        <div className="actions-grille">
+          <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'taxes' })}>🧾 TPS/TVQ</button>
+          <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'rencontres' })}>🎙️ Mes rencontres</button>
+        </div>
 
         {synchro.statut === 'deconnecte' ? (
           <button className="gros-bouton principal bouton-synchro" onClick={() => naviguer({ nom: 'reconnecter' })}>
