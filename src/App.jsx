@@ -30,6 +30,7 @@ import MesRencontres from './ecrans/MesRencontres.jsx'
 import ImporterRencontre from './ecrans/ImporterRencontre.jsx'
 import ImporterMedexa from './ecrans/ImporterMedexa.jsx'
 import AssistantTaxes from './ecrans/AssistantTaxes.jsx'
+import MesDeplacements from './ecrans/MesDeplacements.jsx'
 import { delaiVerrouillageMinutes } from './parametres.js'
 import { demarrerSession, prolongerSession, reprendreSession, terminerSession } from './securite/session.js'
 
@@ -180,6 +181,7 @@ export default function App() {
     contenu = <ListeRevenus surOuvrir={(id) => naviguer({ nom: 'detailRevenu', id })} surRetour={retour} />
   else if (ecran.nom === 'detailRevenu')
     contenu = <DetailRevenu id={ecran.id} surRetour={retour} surCorriger={(initial) => naviguer({ nom: 'revenu', id: ecran.id, initial })} />
+  else if (ecran.nom === 'kilometrage') contenu = <MesDeplacements surRetour={retour} />
   else if (ecran.nom === 'taxes') contenu = <AssistantTaxes surRetour={retour} naviguer={naviguer} />
   else if (ecran.nom === 'importerMedexa')
     contenu = <ImporterMedexa surRetour={retour} surOuvrirClient={(id) => changerPile([ACCUEIL, { nom: 'clients' }, { nom: 'ficheClient', id }])} />

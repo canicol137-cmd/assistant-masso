@@ -189,6 +189,7 @@ export default function Accueil({ naviguer, surVerrouiller }) {
 
         <div className="actions-grille">
           <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'taxes' })}>🧾 TPS/TVQ</button>
+          <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'kilometrage' })}>🚗 Kilométrage</button>
           <button className="gros-bouton secondaire" onClick={() => naviguer({ nom: 'rencontres' })}>🎙️ Mes rencontres</button>
         </div>
 
