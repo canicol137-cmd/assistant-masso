@@ -3,10 +3,13 @@ import { useEffect, useState } from 'react'
 import { CHOIX_VERROUILLAGE, choisirDelaiVerrouillage, delaiVerrouillageMinutes } from '../parametres.js'
 import { demarrerSession } from '../securite/session.js'
 import { enregistrerReglages, lireReglages } from '../donnees/reglages.js'
-import { enCents, versChamp } from '../outils/argent.js'
+import { aujourdhui, enCents, versChamp } from '../outils/argent.js'
 import { courrielSynchro } from '../synchro/compte.js'
 import { formaterCout, resumeMois } from '../donnees/usageIA.js'
 import { creerSauvegarde, derniereSauvegarde, restaurerSauvegarde } from '../donnees/sauvegarde.js'
+import { ANNEES_CONSERVATION, dossiersEchus, finsDeConservation, prochaineEcheance } from '../donnees/conservation.js'
+import { listerClients } from '../donnees/clients.js'
+import { toutesLesSeances } from '../donnees/seances.js'
 
 export default function Reglages({ surRetour, surChangerPhrase, surRegistres }) {
   const [delai, setDelai] = useState(delaiVerrouillageMinutes())
@@ -21,10 +24,12 @@ export default function Reglages({ surRetour, surChangerPhrase, surRegistres }) 
   const [infosLieux, setInfosLieux] = useState([]) // texte ajouté au courriel selon le lieu
   const [messageLieux, setMessageLieux] = useState('')
   const [messageSauvegarde, setMessageSauvegarde] = useState('')
+  const [fins, setFins] = useState(null) // fin de conservation de chaque dossier
   const [occupeSauvegarde, setOccupeSauvegarde] = useState(false)
 
   useEffect(() => {
     resumeMois().then(setIa)
+    Promise.all([listerClients(), toutesLesSeances()]).then(([c, s]) => setFins(finsDeConservation(c, s)))
     lireReglages().then((r) => {
       setTarif(versChamp(r.tarifCents))
       setPctFrais(String(r.pctFraisClinique))
@@ -179,6 +184,11 @@ export default function Reglages({ surRetour, surChangerPhrase, surRegistres }) 
           <h2>🔐 Loi 25</h2>
           <p className="info">Responsable de la protection des renseignements personnels : <strong>{coord?.nomTherapeute || 'toi'}</strong> (travailleur autonome).</p>
           <button className="gros-bouton secondaire" onClick={surRegistres}>📒 Registres : incidents, plaintes, demandes d'accès</button>
+          <p className="sous-titre-carte">Conservation des dossiers</p>
+          <p className="info">{ANNEES_CONSERVATION} ans après le dernier soin (règle de l'AMS; le RMPQ exige au moins 5 ans). L'app ne détruit rien d'elle-même : elle te prévient.</p>
+          {fins && (dossiersEchus(fins, aujourdhui()).length
+            ? <p className="alerte jaune">{dossiersEchus(fins, aujourdhui()).length} dossier(s) arrivé(s) à échéance : {dossiersEchus(fins, aujourdhui()).map((f) => f.nom).join(', ')}.</p>
+            : <p className="info">Aucun dossier à échéance. Prochaine échéance : {prochaineEcheance(fins) ?? '—'}.</p>)}
         </section>
 
         <section className="carte">

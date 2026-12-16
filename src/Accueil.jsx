@@ -11,12 +11,14 @@ import { declarationAFaire } from './donnees/taxes.js'
 import { echeancesAVenir } from './donnees/rapportAnnuel.js'
 import { enregistrerReglages } from './donnees/reglages.js'
 import { JOURS_RAPPEL_SAUVEGARDE, derniereSauvegarde } from './donnees/sauvegarde.js'
+import { dossiersEchus, finsDeConservation } from './donnees/conservation.js'
+import { listerClients } from './donnees/clients.js'
 import { aujourdhui, enDollars } from './outils/argent.js'
 import { synchroniser, useEtatSynchro } from './synchro/synchroniser.js'
 
 // Choisit LE prochain petit pas. Priorité : argent à mettre de côté → reçu manquant
 // → premier revenu → première dépense → rien d'urgent.
-function prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer, echeance) {
+function prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer, echeance, echus = []) {
   // 0. Un client a rempli son questionnaire en ligne
   if (recus > 0)
     return {
@@ -114,6 +116,15 @@ function prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer
       bouton: '+ Ajouter une dépense',
       action: { nom: 'depense' },
     }
+  // Dossiers clients arrivés à la fin de leur conservation (Loi 25 : détruire ou anonymiser)
+  if (echus.length)
+    return {
+      emoji: '⏳',
+      titre: `${echus.length} dossier${echus.length > 1 ? 's' : ''} à la fin de la conservation`,
+      texte: '10 ans après le dernier soin : à détruire ou anonymiser de façon sécuritaire (voir Réglages → Loi 25).',
+      bouton: 'Voir',
+      action: { nom: 'reglages' },
+    }
   // Sauvegarde chiffrée : une fois par mois (sur cet appareil)
   const derniere = derniereSauvegarde()
   if (!derniere || Date.now() - new Date(derniere) > JOURS_RAPPEL_SAUVEGARDE * 86400000)
@@ -147,6 +158,7 @@ export default function Accueil({ naviguer, surVerrouiller }) {
   const [derniereWispr, setDerniereWispr] = useState(undefined)
   const [aDeclarer, setADeclarer] = useState(undefined)
   const [rappelsFaits, setRappelsFaits] = useState([])
+  const [clients, setClients] = useState([])
   const [objectif, setObjectif] = useState(5)
   const synchro = useEtatSynchro()
 
@@ -157,6 +169,7 @@ export default function Accueil({ naviguer, surVerrouiller }) {
     toutesLesSeances().then(setSeances)
     nombreReponsesEnAttente().then(setRecus).catch(() => setRecus(0))
     derniereImportation().then(setDerniereWispr)
+    listerClients().then(setClients)
     declarationAFaire(aujourdhui()).then(setADeclarer)
     lireReglages().then((r) => {
       setObjectif(r.objectifClientsSemaine)
@@ -166,7 +179,8 @@ export default function Accueil({ naviguer, surVerrouiller }) {
 
   const pret = depenses && revenus && seances && derniereWispr !== undefined && aDeclarer !== undefined
   const echeance = echeancesAVenir(aujourdhui()).find((e) => !rappelsFaits.includes(e.id))
-  const pas = pret ? prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer, echeance) : null
+  const echus = seances ? dossiersEchus(finsDeConservation(clients, seances), aujourdhui()) : []
+  const pas = pret ? prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer, echeance, echus) : null
   async function rappelFait(id) {
     const l = [...rappelsFaits, id]
     setRappelsFaits(l)
