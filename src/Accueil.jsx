@@ -10,6 +10,7 @@ import { JOURS_RAPPEL, derniereImportation } from './donnees/rencontres.js'
 import { declarationAFaire } from './donnees/taxes.js'
 import { echeancesAVenir } from './donnees/rapportAnnuel.js'
 import { enregistrerReglages } from './donnees/reglages.js'
+import { JOURS_RAPPEL_SAUVEGARDE, derniereSauvegarde } from './donnees/sauvegarde.js'
 import { aujourdhui, enDollars } from './outils/argent.js'
 import { synchroniser, useEtatSynchro } from './synchro/synchroniser.js'
 
@@ -112,6 +113,16 @@ function prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer
       texte: 'Ton prochain achat pour la masso (huile, draps…) : prends le reçu en photo ici.',
       bouton: '+ Ajouter une dépense',
       action: { nom: 'depense' },
+    }
+  // Sauvegarde chiffrée : une fois par mois (sur cet appareil)
+  const derniere = derniereSauvegarde()
+  if (!derniere || Date.now() - new Date(derniere) > JOURS_RAPPEL_SAUVEGARDE * 86400000)
+    return {
+      emoji: '💾',
+      titre: 'Fais ta sauvegarde du mois',
+      texte: 'Un fichier chiffré de toutes tes données, à ranger dans Google Drive.',
+      bouton: 'Ouvrir les Réglages',
+      action: { nom: 'reglages' },
     }
   return { emoji: '👌', titre: 'Tout est à jour', texte: 'Profite de ta journée!', bouton: null }
 }

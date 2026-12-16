@@ -6,6 +6,7 @@ import { enregistrerReglages, lireReglages } from '../donnees/reglages.js'
 import { enCents, versChamp } from '../outils/argent.js'
 import { courrielSynchro } from '../synchro/compte.js'
 import { formaterCout, resumeMois } from '../donnees/usageIA.js'
+import { creerSauvegarde, derniereSauvegarde, restaurerSauvegarde } from '../donnees/sauvegarde.js'
 
 export default function Reglages({ surRetour, surChangerPhrase }) {
   const [delai, setDelai] = useState(delaiVerrouillageMinutes())
@@ -19,6 +20,8 @@ export default function Reglages({ surRetour, surChangerPhrase }) {
   const [ia, setIa] = useState(null) // coût de l'IA ce mois-ci
   const [infosLieux, setInfosLieux] = useState([]) // texte ajouté au courriel selon le lieu
   const [messageLieux, setMessageLieux] = useState('')
+  const [messageSauvegarde, setMessageSauvegarde] = useState('')
+  const [occupeSauvegarde, setOccupeSauvegarde] = useState(false)
 
   useEffect(() => {
     resumeMois().then(setIa)
@@ -49,6 +52,30 @@ export default function Reglages({ surRetour, surChangerPhrase }) {
     setMessageLieux('✅ Enregistré.')
   }
   const majLieu = (n, champs) => setInfosLieux(infosLieux.map((i, j) => (j === n ? { ...i, ...champs } : i)))
+
+  async function sauvegarder() {
+    setOccupeSauvegarde(true)
+    try {
+      const r = await creerSauvegarde()
+      setMessageSauvegarde(`✅ ${r.nom} téléchargé (${r.nbVersions} écritures, ${r.nbPhotos} photos, ${Math.round(r.taille / 1024)} Ko). Range-le dans un endroit sûr (ex. Google Drive).`)
+    } catch (e) {
+      setMessageSauvegarde(e.message)
+    }
+    setOccupeSauvegarde(false)
+  }
+  async function restaurer(e) {
+    const f = e.target.files?.[0]
+    if (!f) return
+    setOccupeSauvegarde(true)
+    try {
+      const r = await restaurerSauvegarde(f)
+      setMessageSauvegarde(`✅ Restauration terminée : ${r.ajoutees} écriture${r.ajoutees > 1 ? 's' : ''} manquante${r.ajoutees > 1 ? 's' : ''} ajoutée${r.ajoutees > 1 ? 's' : ''} (sauvegarde du ${r.creeLe.slice(0, 10)}). Rien n'a été effacé.`)
+    } catch (err) {
+      setMessageSauvegarde(err.message)
+    }
+    setOccupeSauvegarde(false)
+    e.target.value = ''
+  }
 
   async function choisir(minutes) {
     choisirDelaiVerrouillage(minutes)
@@ -146,6 +173,18 @@ export default function Reglages({ surRetour, surChangerPhrase }) {
             : <p className="info">La synchronisation n'est pas active sur cet appareil.</p>}
           <p className="info">Phrase secrète oubliée ou à remplacer? Fais-le depuis un appareil déjà déverrouillé (ton PC, par exemple).</p>
           <button className="gros-bouton secondaire" onClick={surChangerPhrase}>🔑 Changer ma phrase secrète</button>
+        </section>
+
+        <section className="carte">
+          <h2>💾 Sauvegarde</h2>
+          <p className="info">Une copie de TOUTES tes données, encore chiffrées (illisibles sans ta clé). Garde-la hors de l'app, par exemple dans Google Drive. {derniereSauvegarde() ? `Dernière sur cet appareil : ${derniereSauvegarde().slice(0, 10)}.` : "Aucune sauvegarde faite sur cet appareil."}</p>
+          <button className="gros-bouton principal" disabled={occupeSauvegarde} onClick={sauvegarder}>⬇️ Télécharger une sauvegarde chiffrée</button>
+          <label className="gros-bouton secondaire">
+            ⬆️ Restaurer depuis un fichier
+            <input type="file" accept="application/json,.json" hidden onChange={restaurer} />
+          </label>
+          <p className="info">Restaurer ajoute seulement ce qui manque : rien n'est effacé ni remplacé.</p>
+          {messageSauvegarde && <p className={messageSauvegarde.startsWith('✅') ? 'info' : 'message'}>{messageSauvegarde}</p>}
         </section>
 
         <section className="carte">
