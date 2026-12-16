@@ -8,7 +8,7 @@ import { enregistrerReglages, lireReglages } from '../donnees/reglages.js'
 import { calculerMiseDeCote, calculerRevenuAutre, calculerRevenuClinique } from '../outils/calculs.js'
 import { aujourdhui, enCents, enDollars, versChamp } from '../outils/argent.js'
 
-export default function AssistantRevenu({ id, initial, surTermine, surQuitter }) {
+export default function AssistantRevenu({ id, initial, dateParDefaut, surTermine, surQuitter }) {
   const correction = Boolean(id)
   const [reglages, setReglages] = useState(null)
   const [etape, setEtape] = useState(initial ? 2 : 1)
@@ -26,7 +26,7 @@ export default function AssistantRevenu({ id, initial, surTermine, surQuitter })
   const [nbClientsAutre, setNbClientsAutre] = useState(initial?.source === 'autre' ? initial.nbClients : 1)
   const [avecTaxes, setAvecTaxes] = useState(initial?.source === 'autre' ? initial.tpsCents > 0 : true)
   // Commun
-  const [date, setDate] = useState(initial?.date ?? aujourdhui())
+  const [date, setDate] = useState(initial?.date ?? dateParDefaut ?? aujourdhui())
   const [note, setNote] = useState(initial?.note ?? '')
   const [raison, setRaison] = useState('')
   const [pctImpot, setPctImpot] = useState('')

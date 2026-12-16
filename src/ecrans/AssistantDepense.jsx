@@ -10,7 +10,7 @@ import { preparerFichierRecu } from '../outils/images.js'
 
 const NOMS_ETAPES = ['Reçu', 'Montant', 'Catégorie', 'Vérifier']
 
-export default function AssistantDepense({ id, initial, etapeDepart = 1, surTermine, surQuitter }) {
+export default function AssistantDepense({ id, initial, etapeDepart = 1, dateParDefaut, surTermine, surQuitter }) {
   const correction = Boolean(id)
   const [etape, setEtape] = useState(etapeDepart)
   const [autres, setAutres] = useState([]) // dépenses existantes (pour les suggestions)
@@ -24,7 +24,7 @@ export default function AssistantDepense({ id, initial, etapeDepart = 1, surTerm
 
   // --- Étape 2 : montant ---
   const [montant, setMontant] = useState(initial ? versChamp(initial.montantCents) : '')
-  const [date, setDate] = useState(initial?.date ?? aujourdhui())
+  const [date, setDate] = useState(initial?.date ?? dateParDefaut ?? aujourdhui())
   const [fournisseur, setFournisseur] = useState(initial?.fournisseur ?? '')
   const [avecTaxes, setAvecTaxes] = useState(initial ? initial.tpsCents + initial.tvqCents > 0 : true)
   // En correction : on garde les taxes tapées à la main seulement si elles différaient du calcul automatique

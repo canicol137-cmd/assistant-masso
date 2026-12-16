@@ -12,13 +12,16 @@ function Ligne({ libelle, valeur, fort }) {
   return <><dt>{libelle}</dt><dd>{fort ? <strong>{valeur}</strong> : valeur}</dd></>
 }
 
-export default function AssistantTaxes({ surRetour, naviguer }) {
+export default function AssistantTaxes({ ecran = {}, surRetour, naviguer }) {
   const [revenus, setRevenus] = useState(null)
   const [depenses, setDepenses] = useState(null)
   const [declarations, setDeclarations] = useState([])
-  const [etape, setEtape] = useState(1)
+  // L'étape et le trimestre sont gardés dans l'écran : en revenant d'un ajout de revenu, on reprend au même endroit
+  const [etape, setEtapeEtat] = useState(ecran.etape ?? 1)
+  const setEtape = (n) => { ecran.etape = n; setEtapeEtat(n) }
   const trimestres = useMemo(() => trimestresTermines(aujourdhui()), [])
-  const [idTrimestre, setIdTrimestre] = useState(null)
+  const [idTrimestre, setIdTrimestreEtat] = useState(ecran.idTrimestre ?? null)
+  const setIdTrimestre = (id) => { ecran.idTrimestre = id; setIdTrimestreEtat(id) }
   const [rapport, setRapport] = useState({ frais: '', tps: '', tvq: '' }) // rapport trimestriel de la clinique
   const [fini, setFini] = useState(false)
 
@@ -28,7 +31,7 @@ export default function AssistantTaxes({ surRetour, naviguer }) {
     listerDeclarations().then((d) => {
       setDeclarations(d)
       const faites = new Set(d.map((x) => x.trimestre))
-      setIdTrimestre((trimestres.filter((t) => !faites.has(t.id)).at(-1) ?? trimestres[0])?.id ?? null)
+      if (!ecran.idTrimestre) setIdTrimestre((trimestres.filter((t) => !faites.has(t.id)).at(-1) ?? trimestres[0])?.id ?? null)
     })
   }, [trimestres])
 
@@ -102,7 +105,7 @@ export default function AssistantTaxes({ surRetour, naviguer }) {
             </dl>
             {c.nbRevenus === 0 && <p className="alerte jaune">Aucun revenu dans ce trimestre. Est-ce normal?</p>}
             <p className="info">Il manque un virement? Ajoute-le avant de continuer.</p>
-            <button className="lien" onClick={() => naviguer({ nom: 'revenu' })}>+ Ajouter un revenu</button>
+            <button className="lien" onClick={() => naviguer({ nom: 'revenu', dateParDefaut: t.fin, retourApres: true })}>+ Ajouter un revenu de ce trimestre</button>
           </section>
         )}
 
@@ -138,7 +141,7 @@ export default function AssistantTaxes({ surRetour, naviguer }) {
             </dl>
             {c.recusManquants > 0 && <p className="alerte jaune">📷 {c.recusManquants} dépense{c.recusManquants > 1 ? 's' : ''} sans photo du reçu : garde tes reçus (6 ans).</p>}
             <p className="info">Il manque un achat? Ajoute-le avant de continuer.</p>
-            <button className="lien" onClick={() => naviguer({ nom: 'depense' })}>+ Ajouter une dépense</button>
+            <button className="lien" onClick={() => naviguer({ nom: 'depense', dateParDefaut: t.fin, retourApres: true })}>+ Ajouter une dépense de ce trimestre</button>
           </section>
         )}
 

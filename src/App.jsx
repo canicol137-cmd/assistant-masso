@@ -138,8 +138,8 @@ export default function App() {
   let contenu
   if (ecran.nom === 'depense')
     contenu = (
-      <AssistantDepense key={ecran.id ?? 'nouvelle'} id={ecran.id} initial={ecran.initial} etapeDepart={ecran.etapeDepart}
-        surTermine={allerAccueil} surQuitter={retour} />
+      <AssistantDepense key={ecran.id ?? 'nouvelle'} id={ecran.id} initial={ecran.initial} etapeDepart={ecran.etapeDepart} dateParDefaut={ecran.dateParDefaut}
+        surTermine={ecran.retourApres ? retour : allerAccueil} surQuitter={retour} />
     )
   else if (ecran.nom === 'liste')
     contenu = <ListeDepenses surOuvrir={(id) => naviguer({ nom: 'detail', id })} surRetour={retour} />
@@ -177,14 +177,15 @@ export default function App() {
   else if (ecran.nom === 'consentement')
     contenu = <SignerConsentement id={ecran.id} type={ecran.type} indexTiers={ecran.indexTiers} surTermine={retour} surQuitter={retour} />
   else if (ecran.nom === 'revenu')
-    contenu = <AssistantRevenu key={ecran.id ?? 'nouveau'} id={ecran.id} initial={ecran.initial} surTermine={allerAccueil} surQuitter={retour} />
+    contenu = <AssistantRevenu key={ecran.id ?? 'nouveau'} id={ecran.id} initial={ecran.initial} dateParDefaut={ecran.dateParDefaut}
+      surTermine={ecran.retourApres ? retour : allerAccueil} surQuitter={retour} />
   else if (ecran.nom === 'listeRevenus')
     contenu = <ListeRevenus surOuvrir={(id) => naviguer({ nom: 'detailRevenu', id })} surRetour={retour} />
   else if (ecran.nom === 'detailRevenu')
     contenu = <DetailRevenu id={ecran.id} surRetour={retour} surCorriger={(initial) => naviguer({ nom: 'revenu', id: ecran.id, initial })} />
   else if (ecran.nom === 'rapportAnnuel') contenu = <RapportAnnuel surRetour={retour} />
   else if (ecran.nom === 'kilometrage') contenu = <MesDeplacements surRetour={retour} />
-  else if (ecran.nom === 'taxes') contenu = <AssistantTaxes surRetour={retour} naviguer={naviguer} />
+  else if (ecran.nom === 'taxes') contenu = <AssistantTaxes ecran={ecran} surRetour={retour} naviguer={naviguer} />
   else if (ecran.nom === 'importerMedexa')
     contenu = <ImporterMedexa surRetour={retour} surOuvrirClient={(id) => changerPile([ACCUEIL, { nom: 'clients' }, { nom: 'ficheClient', id }])} />
   else if (ecran.nom === 'rencontres')
