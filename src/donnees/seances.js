@@ -51,3 +51,34 @@ export async function toutesLesSeances() {
 
 export const historiqueSeance = (id) => historique(id)
 
+
+// L'analyse avant le soin (anamnèse, observation, tests, palpation, hypothèse), en lignes « libellé : valeur »
+// (seulement ce qui est rempli). Sert à la fiche, au PDF Medexa et à l'IA.
+export function lignesAnalyse(s) {
+  const t = s.tensions || {}
+  const a = s.analyse || {}
+  const g = a.general || {}, o = a.observation || {}, te = a.tests || {}, h = a.htc || {}
+  const joindre = (...l) => l.flat().filter(Boolean).join(' · ')
+  return [
+    ['Où', t.zonePrioritaire],
+    ['Depuis', joindre(t.depuis, t.horaire?.length ? t.horaire.join(', ').toLowerCase() : t.moment?.toLowerCase())],
+    ['Type de douleur', joindre(t.typesDouleur || [])],
+    ['Mouvements qui la recréent', t.mouvements],
+    ['Élément déclencheur', t.commentArrive],
+    ['Zones connexes', joindre((t.zonesConnexes || []).filter(Boolean))],
+    ['Travail', joindre(g.travail || [], g.travailDetails)],
+    ['Activité physique', g.activite],
+    ['Sommeil', joindre(g.sommeil?.length ? `sur le ${g.sommeil.join(' ou ').toLowerCase()}` : '', g.qualiteSommeil ? `qualité ${g.qualiteSommeil.toLowerCase()}` : '')],
+    ['Antécédents', g.antecedents],
+    ['Médication', g.medication],
+    ['Allergies', g.allergies],
+    ['Alignement', o.alignement],
+    ['Œdème / inflammation', o.oedeme === 'Oui' ? joindre('oui', o.oedemeOu) : o.oedeme === 'Non' ? 'non' : ''],
+    ['Posture antalgique', o.antalgique === 'Oui' ? joindre('oui', o.antalgiqueQuoi) : o.antalgique === 'Non' ? 'non' : ''],
+    ['Tests PAC', te.pac],
+    ['Tests spécifiques', te.specifiques],
+    ['Palpation', a.palpation],
+    ['Hypothèse (état + structure + influence)', joindre(h.etat, h.structure, h.influence)],
+    ['Objectifs', a.objectifs ? `${a.objectifs}${a.objectifsValides ? ' (validés avec le client)' : ''}` : ''],
+  ].filter(([, v]) => v && String(v).trim())
+}

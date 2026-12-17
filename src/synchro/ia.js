@@ -7,6 +7,7 @@ import { age } from '../donnees/questionnaire.js'
 import { structureSoin } from '../donnees/manoeuvres.js'
 import { noterUsage } from '../donnees/usageIA.js'
 import { aConfirmer } from '../donnees/aConfirmer.js'
+import { lignesAnalyse } from '../donnees/seances.js'
 
 // Prix du modèle (Claude Haiku 5.5, $ US par million de jetons) — pour t'afficher le coût réel
 export const PRIX = { entree: 0.1, sortie: 0.5 }
@@ -54,6 +55,9 @@ export function donneesSeance(c, s) {
     avant: { stress: s.avant?.stress, inconfort: s.avant?.inconfort, zonesAEviter: s.avant?.zonesAEviter, pression: s.avant?.pression },
     changementSante: anonymiser(s.jour?.changement, c),
     tensions: s.raison === 'Tensions musculaires' ? { ...s.tensions, commentArrive: anonymiser(s.tensions?.commentArrive, c) } : undefined,
+    // Analyse avant le soin (AMS) : anamnèse, observation, tests, palpation, hypothèse — textes libres pseudonymisés
+    analyseAvantLeSoin: Object.fromEntries(lignesAnalyse(s).map(([k, v]) => [k, anonymiser(String(v), c)])),
+    retestApresLeSoin: anonymiser(s.apres?.retest, c),
     soinDansLOrdre: structureSoin(s),
     apres: { stress: s.apres?.stress, inconfort: s.apres?.inconfort },
     constatations: anonymiser(s.constatations, c),

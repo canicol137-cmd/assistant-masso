@@ -511,3 +511,11 @@ p.alerte { margin: 0; font-weight: 700; }
 .document a { word-break: break-all; }
 .carte:has(.document) { min-width: 0; max-width: 100%; overflow: hidden; }
 .tableau-doc td:first-child, .tableau-doc th { overflow-wrap: normal; word-break: normal; min-width: 6.5em; }
+
+/* Sections qui se replient (analyse avant le soin) */
+details.repli > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+details.repli > summary::-webkit-details-marker { display: none; }
+details.repli > summary h2 { margin: 0; font-size: 1.05rem; }
+details.repli > summary::after { content: '▾'; color: var(--marine); font-size: 1.1rem; transition: transform 0.2s; }
+details.repli:not([open]) > summary::after { transform: rotate(-90deg); }
+details.repli[open] > summary { margin-bottom: 12px; }

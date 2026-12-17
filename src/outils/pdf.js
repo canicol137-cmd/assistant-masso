@@ -3,6 +3,7 @@
 // Ne contient JAMAIS la dictée brute ni les notes « À se rappeler » (personnelles).
 import { QUESTIONS_SANTE, age } from '../donnees/questionnaire.js'
 import { structureSoin } from '../donnees/manoeuvres.js'
+import { lignesAnalyse } from '../donnees/seances.js'
 import { NIVEAUX, calculerAlertes } from '../donnees/alertes.js'
 
 const MARINE = [6, 32, 91]
@@ -271,21 +272,23 @@ export async function pdfSeance(client, s, reglages, historique = []) {
   e.ligne('Zones à ne pas masser', s.avant.zonesAEviter || 'Aucune')
   e.ligneSi('Pression désirée', s.avant.pression)
   e.ligneSi('Changement de santé', s.jour?.changement)
-  e.ligneSi('Zone prioritaire', t.zonePrioritaire)
-  e.ligneSi('Depuis', [t.depuis, t.moment?.toLowerCase()].filter(Boolean).join(' · '))
-  e.ligneSi("Comment c'est arrivé", t.commentArrive)
-  e.ligneSi('Mouvements', t.mouvements)
-  e.ligneSi('Zones connexes', (t.zonesConnexes || []).filter(Boolean))
+  // Analyse avant le soin (anamnèse, observation, tests, palpation, hypothèse)
+  const analyse = lignesAnalyse({ ...s, tensions: t })
+  if (analyse.length) {
+    e.section('Analyse')
+    for (const [libelle, valeur] of analyse) e.ligne(libelle, valeur)
+  }
   if (s.noteIA?.abregee) {
     e.section('Note (abrégée)')
     e.paragraphe(s.noteIA.abregee)
   }
   e.section('Le soin')
   e.tableauSoin(s.soinStructure ?? structureSoin(s))
-  const apres = [s.constatations, s.commentaireClient, s.conseils?.length, s.prochainRdv?.quand, s.prochainRdv?.quoi, s.reference?.vers]
+  const apres = [s.constatations, s.commentaireClient, s.apres?.retest, s.conseils?.length, s.prochainRdv?.quand, s.prochainRdv?.quoi, s.reference?.vers]
   if (apres.some(Boolean)) e.section('Après le soin')
   e.ligneSi('Constatations', s.constatations)
   e.ligneSi('Commentaire du client', s.commentaireClient)
+  e.ligneSi('Retest après le soin', s.apres?.retest)
   e.ligneSi('Conseils', s.conseils)
   e.ligneSi('Prochain rendez-vous', [s.prochainRdv.quand, s.prochainRdv.quoi].filter(Boolean).join(' — '))
   if (s.reference?.vers) e.ligne('Référence', [s.reference.vers, s.reference.raison].filter(Boolean).join(' — '))

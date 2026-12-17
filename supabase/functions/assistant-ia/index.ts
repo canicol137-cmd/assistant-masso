@@ -51,7 +51,7 @@ AMPL amplitude · ANT antérieur · POST-OP. après l'opération · A/N au nivea
 
 // ---------- Tâche 1 : la note de séance ----------
 const FormatNote = z.object({
-  noteStructuree: z.string().describe("Note complète selon le plan de séance AMS, avec les intertitres AVANT, SOIN (par zone, dans l'ordre), APRÈS. Phrases courtes, lisibles par n'importe quel thérapeute."),
+  noteStructuree: z.string().describe("Note complète selon le plan de séance AMS, avec les intertitres AVANT (incluant l'ANALYSE s'il y en a une : anamnèse, observation, tests PAC et spécifiques, palpation, hypothèse thérapeutique en massothérapie et objectifs), SOIN (par zone, dans l'ordre), APRÈS (incluant le retest comparé à l'avant s'il y en a un). Phrases courtes, lisibles par n'importe quel thérapeute."),
   noteAbregee: z.string().describe("Même note, abrégée avec les abréviations officielles AMS, 3 à 8 lignes."),
   aSeRappeler: z.string().describe("Éléments PERSONNELS que le client a racontés (voyage, famille, projets, événements) pour lui en reparler la prochaine fois. Rien de clinique. Chaîne vide s'il n'y a rien."),
   question: z.string().describe("UNE question si une information importante manque pour le dossier, sinon chaîne vide."),

@@ -2,7 +2,7 @@
 // tuiles (motif, stress, inconfort) → soin en tableau → après la séance.
 // Seules les informations remplies sont affichées. La dictée brute reste intacte.
 import { useEffect, useState } from 'react'
-import { historiqueSeance, seancesDuClient } from '../donnees/seances.js'
+import { historiqueSeance, lignesAnalyse, seancesDuClient } from '../donnees/seances.js'
 import { structureSoin } from '../donnees/manoeuvres.js'
 import { historiqueClient } from '../donnees/clients.js'
 import { lireReglages } from '../donnees/reglages.js'
@@ -93,13 +93,18 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
             <Ligne libelle="Zones à éviter" valeur={s.avant.zonesAEviter || 'Aucune'} />
             <Ligne libelle="Pression" valeur={s.avant.pression} />
             <Ligne libelle="Changement santé" valeur={s.jour?.changement} />
-            <Ligne libelle="Zone prioritaire" valeur={t.zonePrioritaire} />
-            <Ligne libelle="Depuis" valeur={[t.depuis, t.moment?.toLowerCase()].filter(Boolean).join(' · ')} />
-            <Ligne libelle="Comment" valeur={t.commentArrive} />
-            <Ligne libelle="Mouvements" valeur={t.mouvements} />
-            <Ligne libelle="Zones connexes" valeur={(t.zonesConnexes || []).filter(Boolean)} />
           </dl>
         </section>
+
+        {lignesAnalyse({ ...s, tensions: t }).length > 0 && (
+          <section className="carte">
+            <p className="etiquette">— 🔎 Analyse —</p>
+            <dl className="resume">
+              {lignesAnalyse({ ...s, tensions: t }).map(([libelle, valeur]) => <Ligne key={libelle} libelle={libelle} valeur={valeur} />)}
+              <Ligne libelle="Retest après le soin" valeur={s.apres?.retest} />
+            </dl>
+          </section>
+        )}
 
         {s.noteIA?.structuree && (
           <section className="carte">
