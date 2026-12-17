@@ -158,7 +158,7 @@ Appuie-toi sur la théorie de l'autodétermination pour que l'envie de faire les
 
   note: {
     consigne: "Rédige la note de séance à partir des données ci-dessous (dictée du massothérapeute + cases cochées). Le soin a été fait dans l'ordre des zones indiqué : respecte cet ordre.",
-    format: FormatNote, max: 6000,
+    format: FormatNote, max: 8000,
   },
   plan: {
     consigne: "Propose un plan de soin ou un plan préventif (étape 7 du protocole MOST) à partir du dossier pseudonymisé et de l'historique ci-dessous.",
@@ -188,13 +188,24 @@ Deno.serve(async (req) => {
     if (!t) return json({ erreur: "Tâche inconnue." }, 400);
 
     // 3) Appel à Claude, réponse structurée (JSON validé)
-    const reponse = await client.messages.parse({
+    // Si la réponse est coupée (trop longue pour la limite), le JSON est incomplet : on réessaie une fois avec plus de place.
+    const appeler = (max: number) => client.messages.parse({
       model: MODELE,
-      max_tokens: t.max,
+      max_tokens: max,
       system: REGLES,
       messages: [{ role: "user", content: `${t.consigne}\n\nDonnées :\n${JSON.stringify(donnees, null, 1)}` }],
       output_config: { format: zodOutputFormat(t.format) },
     });
+    const plusDePlace = Math.min(t.max * 2, 16000);
+    let reponse;
+    try {
+      reponse = await appeler(t.max);
+      if (reponse.stop_reason === "max_tokens") reponse = await appeler(plusDePlace);
+    } catch (e) {
+      const coupee = e instanceof Error && /parse structured output|Unterminated|JSON/i.test(e.message);
+      if (!coupee) throw e;
+      reponse = await appeler(plusDePlace);
+    }
     if (reponse.stop_reason === "refusal") return json({ erreur: "L'IA a refusé cette demande." }, 422);
     if (!reponse.parsed_output) return json({ erreur: "Réponse illisible, réessaie." }, 502);
     return json({ resultat: reponse.parsed_output, usage: reponse.usage, modele: MODELE });
