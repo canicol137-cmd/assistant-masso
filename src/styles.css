@@ -525,3 +525,5 @@ details.repli[open] > summary { margin-bottom: 12px; }
 .liste-segments li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--marine-pale); }
 .liste-segments li > .nom-segment { font-weight: 700; color: var(--marine); }
 .retournement { flex-basis: 100%; margin: 6px 0 0; padding: 4px 10px; background: var(--marine-pale); border-radius: 8px; color: var(--marine); font-weight: 700; font-size: 0.9rem; }
+details.petit-detail { margin: 8px 0; }
+details.petit-detail > summary { cursor: pointer; color: var(--gris); font-size: 0.92rem; padding: 4px 0; }

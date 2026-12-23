@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { listerDepenses } from './donnees/depenses.js'
 import { listerRevenus } from './donnees/revenus.js'
 import { lireReglages } from './donnees/reglages.js'
-import { toutesLesSeances } from './donnees/seances.js'
+import { rangEtape, toutesLesSeances } from './donnees/seances.js'
 import { nombreReponsesEnAttente } from './synchro/questionnaires.js'
 import { JOURS_RAPPEL, derniereImportation } from './donnees/rencontres.js'
 import { declarationAFaire } from './donnees/taxes.js'
@@ -34,7 +34,7 @@ function prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer
     return {
       emoji: '📝',
       titre: 'Termine ta note de séance',
-      texte: `La note du ${brouillon.date} est en brouillon${brouillon.etapeReprise ? ` (étape ${brouillon.etapeReprise} sur 5)` : ''}.`,
+      texte: `La note du ${brouillon.date} est en brouillon${brouillon.etapeReprise ? ` (étape ${rangEtape(brouillon.etapeReprise)} sur 5)` : ''}.`,
       bouton: 'Continuer la note',
       action: { nom: 'seance', id: brouillon.id, clientId: brouillon.clientId, initial: brouillon },
     }

@@ -82,3 +82,10 @@ export function lignesAnalyse(s) {
     ['Objectifs', a.objectifs ? `${a.objectifs}${a.objectifsValides ? ' (validés avec le client)' : ''}` : ''],
   ].filter(([, v]) => v && String(v).trim())
 }
+
+// Ordre des étapes d'une séance, comme le déroulement réel du rendez-vous :
+// Avant (avec le client) → Après (avec le client) → Dictée (seul) → Soins → Valider.
+// Les numéros internes restent : 1 Avant, 2 Dictée, 3 Soins, 4 Après, 5 Valider.
+export const ORDRE_ETAPES = [1, 4, 2, 3, 5]
+export const NOMS_ETAPES = { 1: 'Avant', 4: 'Après', 2: 'Dictée', 3: 'Soins', 5: 'Valider' }
+export const rangEtape = (n) => ORDRE_ETAPES.indexOf(n) + 1 // position affichée (1 à 5)

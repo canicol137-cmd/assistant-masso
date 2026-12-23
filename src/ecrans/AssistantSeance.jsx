@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { historiqueClient } from '../donnees/clients.js'
 import { enregistrerReglages, lireReglages } from '../donnees/reglages.js'
 import { calculerAlertes, conflitsOutils } from '../donnees/alertes.js'
-import { CONSEILS, DUREES, MANOEUVRES, OUTILS, RAISONS, REFERENCES_PRO, ajouterSeance, manquantsPourValider, modifierSeance, seancesDuClient } from '../donnees/seances.js'
+import { CONSEILS, DUREES, MANOEUVRES, OUTILS, RAISONS, REFERENCES_PRO, ajouterSeance, manquantsPourValider, modifierSeance, NOMS_ETAPES, ORDRE_ETAPES, seancesDuClient } from '../donnees/seances.js'
 import { PRESSIONS } from '../donnees/questionnaire.js'
 import { aujourdhui } from '../outils/argent.js'
 import BlocAlertes from '../composants/BlocAlertes.jsx'
@@ -22,7 +22,6 @@ import { nouvelleDetente } from '../donnees/routineDetente.js'
 import CoutEstime from '../composants/CoutEstime.jsx'
 import { TYPES_ZONE, nouvelleZone, outilsDesZones, zonesInitiales } from '../donnees/zonesSoin.js'
 
-const NOMS_ETAPES = ['Avant', 'Dictée', 'Soins', 'Après', 'Valider']
 
 const SEANCE_VIDE = {
   date: aujourdhui(),
@@ -354,10 +353,10 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
       </header>
 
       <div className="progression" aria-label={`Étape ${etape} sur 5`}>
-        {NOMS_ETAPES.map((nom, i) => (
-          <button key={nom} className={'pas' + (i + 1 <= etape ? ' fait' : '')} onClick={() => allerA(i + 1)}>
+        {ORDRE_ETAPES.map((n, i) => (
+          <button key={n} className={'pas' + (i <= ORDRE_ETAPES.indexOf(etape) ? ' fait' : '')} onClick={() => allerA(n)}>
             <span className="trait" />
-            <span className="nom-pas">{nom}</span>
+            <span className="nom-pas">{NOMS_ETAPES[n]}</span>
           </button>
         ))}
       </div>
@@ -366,85 +365,89 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
         {etape === 1 && (
           <>
             <BlocAlertes alertes={alertes} />
+
+            {/* 1. Le motif : il oriente le reste des questions */}
             <section className="carte">
-              <h2>Aujourd'hui</h2>
-              <label className="case"><input type="checkbox" checked={s.jour.fievre} onChange={(e) => majDans('jour', { fievre: e.target.checked })} /> Le client a de la fièvre ou une infection contagieuse</label>
-              <label className="case"><input type="checkbox" checked={s.jour.alcool} onChange={(e) => majDans('jour', { alcool: e.target.checked })} /> Alcool, drogue ou médicament qui affecte ses facultés (3 dernières heures)</label>
-              {(s.jour.fievre || s.jour.alcool) && <p className="alerte rouge">NE PAS MASSER. {s.jour.fievre ? 'Fièvre ou contagion : inviter à consulter (4.6).' : 'Facultés affaiblies : ne pas intervenir (RMPQ 4.1.1 g).'}</p>}
-              <Champ libelle="Changement à sa santé depuis la dernière fois?" placeholder="Aucun" valeur={s.jour.changement} surChangement={(v) => majDans('jour', { changement: v })} />
-              {s.jour.changement.trim() && <p className="info">💡 Pense à mettre à jour son questionnaire de santé (fiche → Mettre à jour le dossier).</p>}
-            </section>
-            <section className="carte">
-              <h2>Avant la séance</h2>
-              <Champ libelle="Date" type="date" valeur={s.date} surChangement={(v) => maj({ date: v })} />
+              <h2>1. Pourquoi viens-tu aujourd'hui?</h2>
               <Choix libelle="Raison de la visite" options={RAISONS} valeur={s.raison} surChangement={(v) => maj({ raison: v })} />
               <Choix libelle="Durée" options={DUREES} valeur={s.duree} surChangement={(v) => maj({ duree: v })} format={(d) => `${d} min`} />
-              <Echelle libelle="Stress" valeur={s.avant.stress} surChangement={(v) => majDans('avant', { stress: v })} />
-              <Echelle libelle="Inconfort" valeur={s.avant.inconfort} surChangement={(v) => majDans('avant', { inconfort: v })} />
-              <Champ libelle="Zones à ne pas masser" valeur={s.avant.zonesAEviter} surChangement={(v) => majDans('avant', { zonesAEviter: v })} />
-              <Choix libelle="Pression désirée" options={PRESSIONS} valeur={s.avant.pression} surChangement={(v) => majDans('avant', { pression: v })} />
-              <p className="info">Valide la pression dans les 3 premières minutes.</p>
+              <details className="petit-detail"><summary>Date : {s.date}</summary>
+                <Champ libelle="Date" type="date" valeur={s.date} surChangement={(v) => maj({ date: v })} />
+              </details>
             </section>
-            {s.raison && (
-              <>
-                {s.raison !== 'Tensions musculaires' && !voirAnalyse ? (
-                  <button className="lien centre" onClick={() => setVoirAnalyse(true)}>🔎 Faire une analyse (blessure ou inconfort)</button>
-                ) : (
-                  <>
-                    <p className="info centre">🔎 <strong>Analyse avant le soin</strong> (AMS) : anamnèse → observation → tests → palpation → hypothèse.</p>
-                    <Repli titre="1. Anamnèse : la douleur" ouvert>
-                      <Champ libelle="Où? Zone prioritaire" valeur={s.tensions.zonePrioritaire} surChangement={(v) => majDans('tensions', { zonePrioritaire: v })} />
-                      <Champ libelle="Quand? Depuis quand (mm/aaaa)" placeholder="ex. 11/2026" valeur={s.tensions.depuis} surChangement={(v) => majDans('tensions', { depuis: v })} />
-                      <div className="champ">Quand? Horaire<Puces choix={HORAIRES} choisis={s.tensions.horaire || []} surChangement={(l) => majDans('tensions', { horaire: l })} /></div>
-                      <div className="champ">Quoi? Type de douleur<Puces choix={TYPES_DOULEUR} choisis={s.tensions.typesDouleur || []} surChangement={(l) => majDans('tensions', { typesDouleur: l })} texteAjout="+ Autre" /></div>
-                      <Champ libelle="Comment? Mouvements qui recréent la douleur" valeur={s.tensions.mouvements} surChangement={(v) => majDans('tensions', { mouvements: v })} />
-                      <p className="info">Intensité : l'inconfort /10 ci-dessus ({s.avant.inconfort ?? '—'}/10).</p>
-                      <Champ libelle="Pourquoi? Élément déclencheur (comment c'est arrivé)" valeur={s.tensions.commentArrive} surChangement={(v) => majDans('tensions', { commentArrive: v })} />
-                      {[0, 1, 2].map((i) => (
-                        <Champ key={i} libelle={`Zone connexe ${i + 1}`} valeur={s.tensions.zonesConnexes[i]}
-                          surChangement={(v) => majDans('tensions', { zonesConnexes: s.tensions.zonesConnexes.map((z, j) => (j === i ? v : z)) })} />
-                      ))}
-                    </Repli>
-                    <Repli titre="2. Anamnèse : état général">
-                      <p className="info">Ce qui est déjà au dossier est indiqué en gris : note seulement ce qui est nouveau ou différent.</p>
-                      <div className="champ">Emploi : postures et mouvements au travail{client.occupation ? ` (${client.occupation})` : ''}<Puces choix={POSTURES_TRAVAIL} choisis={a.general.travail} surChangement={(l) => majAnalyse('general', { travail: l })} /></div>
-                      <Champ libelle="Précisions sur le travail" valeur={a.general.travailDetails} surChangement={(v) => majAnalyse('general', { travailDetails: v })} />
-                      <Champ libelle="Niveau d'activité physique" placeholder={(client.loisirsListe || []).map((l) => `${l.nom}${l.frequence ? ` (${l.frequence.toLowerCase()})` : ''}`).join(', ')} valeur={a.general.activite} surChangement={(v) => majAnalyse('general', { activite: v })} />
-                      <div className="champ">Posture de sommeil<Puces choix={POSTURES_SOMMEIL} choisis={a.general.sommeil} surChangement={(l) => majAnalyse('general', { sommeil: l })} /></div>
-                      <Choix libelle="Qualité du sommeil" options={['Bonne', 'Moyenne', 'Mauvaise']} valeur={a.general.qualiteSommeil} surChangement={(v) => majAnalyse('general', { qualiteSommeil: v })} />
-                      <Champ libelle="Antécédents (blessures, accidents, opérations)" placeholder={[client.sante?.accidents?.precision, client.sante?.chirurgies?.precision].filter(Boolean).join(' · ')} valeur={a.general.antecedents} surChangement={(v) => majAnalyse('general', { antecedents: v })} />
-                      <Champ libelle="Médication" placeholder={client.sante?.medicaments?.precision || ''} valeur={a.general.medication} surChangement={(v) => majAnalyse('general', { medication: v })} />
-                      <Champ libelle="Allergies" placeholder={client.sante?.allergies?.precision || ''} valeur={a.general.allergies} surChangement={(v) => majAnalyse('general', { allergies: v })} />
-                    </Repli>
-                    <Repli titre="3. Observation">
-                      <p className="info">Des pieds à la tête : concentre-toi sur les évidences.</p>
-                      <Champ libelle="Alignement musculosquelettique" placeholder="ex. épaule D plus haute, bassin en antéversion" valeur={a.observation.alignement} surChangement={(v) => majAnalyse('observation', { alignement: v })} />
-                      <Choix libelle="Œdème ou inflammation?" options={['Non', 'Oui']} valeur={a.observation.oedeme} surChangement={(v) => majAnalyse('observation', { oedeme: v })} />
-                      {a.observation.oedeme === 'Oui' && <Champ libelle="Où?" valeur={a.observation.oedemeOu} surChangement={(v) => majAnalyse('observation', { oedemeOu: v })} />}
-                      <Choix libelle="Posture antalgique?" options={['Non', 'Oui']} valeur={a.observation.antalgique} surChangement={(v) => majAnalyse('observation', { antalgique: v })} />
-                      {a.observation.antalgique === 'Oui' && <Champ libelle="Laquelle?" valeur={a.observation.antalgiqueQuoi} surChangement={(v) => majAnalyse('observation', { antalgiqueQuoi: v })} />}
-                    </Repli>
-                    <Repli titre="4. Tests">
-                      <Champ libelle="PAC (toujours commencer par l'actif)" multiligne placeholder="ex. Flexion épaule D : actif limité (DLR 6/10), passif complet, contrarié sans DLR" valeur={a.tests.pac} surChangement={(v) => majAnalyse('tests', { pac: v })} />
-                      <Champ libelle="Tests spécifiques (nom et résultat)" multiligne placeholder="ex. Test X : positif à D" valeur={a.tests.specifiques} surChangement={(v) => majAnalyse('tests', { specifiques: v })} />
-                      <p className="info">Ces tests servent aussi de comparaison avant/après : refais-les après le soin (étape Après).</p>
-                    </Repli>
-                    <Repli titre="5. Palpation">
-                      <Champ libelle="Structures palpées et constats" multiligne placeholder="ex. trapèze supérieur D : contractures, sensible à 6/10" valeur={a.palpation} surChangement={(v) => maj({ analyse: { ...a, palpation: v } })} />
-                    </Repli>
-                    <Repli titre="6. Hypothèse et objectifs">
-                      <p className="info">Hypothèse thérapeutique en massothérapie : <strong>État + Structure + Influence</strong>.</p>
-                      <Champ libelle="État" placeholder="ex. tension, contracture" valeur={a.htc.etat} surChangement={(v) => majAnalyse('htc', { etat: v })} />
-                      <Champ libelle="Structure" placeholder="ex. trapèze supérieur D" valeur={a.htc.structure} surChangement={(v) => majAnalyse('htc', { structure: v })} />
-                      <Champ libelle="Influence" placeholder="ex. posture assise à l'ordinateur" valeur={a.htc.influence} surChangement={(v) => majAnalyse('htc', { influence: v })} />
-                      <Champ libelle="Objectifs du soin" multiligne valeur={a.objectifs} surChangement={(v) => maj({ analyse: { ...a, objectifs: v } })} />
-                      <label className="case"><input type="checkbox" checked={a.objectifsValides} onChange={(e) => maj({ analyse: { ...a, objectifsValides: e.target.checked } })} /> Plan validé avec le client (besoins et attentes)</label>
-                    </Repli>
-                    <p className="info">Répartition AMS (60 min) : ~20 min détente du dos (routine du grand dos), max 20 min sur la zone prioritaire, ~20 min zones connexes. Outils dans l'ordre : HE → rubéfiant → brosse, puis vibromasseur et chaleur.</p>
-                  </>
-                )}
-              </>
+
+            {/* 2. Sécurité : trois questions rapides */}
+            <section className="carte">
+              <h2>2. Depuis la dernière fois…</h2>
+              <Champ libelle="Un changement à ta santé? (médicament, blessure, opération…)" placeholder="Aucun" valeur={s.jour.changement} surChangement={(v) => majDans('jour', { changement: v })} />
+              {s.jour.changement.trim() && <p className="info">💡 Pense à mettre à jour son questionnaire de santé (fiche → Mettre à jour le dossier).</p>}
+              <label className="case"><input type="checkbox" checked={s.jour.fievre} onChange={(e) => majDans('jour', { fievre: e.target.checked })} /> Fièvre ou infection contagieuse</label>
+              <label className="case"><input type="checkbox" checked={s.jour.alcool} onChange={(e) => majDans('jour', { alcool: e.target.checked })} /> Alcool, drogue ou médicament qui affecte ses facultés (3 dernières heures)</label>
+              {(s.jour.fievre || s.jour.alcool) && <p className="alerte rouge">NE PAS MASSER. {s.jour.fievre ? 'Fièvre ou contagion : inviter à consulter (4.6).' : 'Facultés affaiblies : ne pas intervenir (RMPQ 4.1.1 g).'}</p>}
+            </section>
+
+            {/* 3. Comment il se sent */}
+            <section className="carte">
+              <h2>3. Comment te sens-tu?</h2>
+              <Echelle libelle="Stress /10" valeur={s.avant.stress} surChangement={(v) => majDans('avant', { stress: v })} />
+              <Echelle libelle="Inconfort /10" valeur={s.avant.inconfort} surChangement={(v) => majDans('avant', { inconfort: v })} />
+            </section>
+
+            {/* 4. La douleur : les 5 questions de l'anamnèse AMS, dans l'ordre où on les pose */}
+            {(s.raison === 'Tensions musculaires' || voirAnalyse) && (
+              <section className="carte">
+                <h2>4. Parle-moi de ton inconfort</h2>
+                <Champ libelle="Où as-tu mal? (zone prioritaire)" valeur={s.tensions.zonePrioritaire} surChangement={(v) => majDans('tensions', { zonePrioritaire: v })} />
+                <Champ libelle="Depuis quand? (mm/aaaa)" placeholder="ex. 11/2026" valeur={s.tensions.depuis} surChangement={(v) => majDans('tensions', { depuis: v })} />
+                <div className="champ">À quel moment est-ce présent?<Puces choix={HORAIRES} choisis={s.tensions.horaire || []} surChangement={(l) => majDans('tensions', { horaire: l })} /></div>
+                <div className="champ">Comment décrirais-tu la douleur?<Puces choix={TYPES_DOULEUR} choisis={s.tensions.typesDouleur || []} surChangement={(l) => majDans('tensions', { typesDouleur: l })} texteAjout="+ Autre" /></div>
+                <Champ libelle="Quel mouvement la recrée?" valeur={s.tensions.mouvements} surChangement={(v) => majDans('tensions', { mouvements: v })} />
+                <Champ libelle="Qu'est-ce qui l'a déclenchée?" valeur={s.tensions.commentArrive} surChangement={(v) => majDans('tensions', { commentArrive: v })} />
+                <details className="petit-detail" open={(s.tensions.zonesConnexes || []).some(Boolean)}>
+                  <summary>Zones connexes (à vérifier au toucher)</summary>
+                  {[0, 1, 2].map((i) => (
+                    <Champ key={i} libelle={`Zone connexe ${i + 1}`} valeur={s.tensions.zonesConnexes[i]}
+                      surChangement={(v) => majDans('tensions', { zonesConnexes: s.tensions.zonesConnexes.map((z, j) => (j === i ? v : z)) })} />
+                  ))}
+                </details>
+              </section>
             )}
+            {s.raison === 'Détente' && !voirAnalyse && (
+              <button className="lien centre" onClick={() => setVoirAnalyse(true)}>+ Le client a un inconfort à me décrire</button>
+            )}
+
+            {/* 5. Préférences (reprises du dossier) */}
+            <section className="carte">
+              <h2>{s.raison === 'Tensions musculaires' || voirAnalyse ? '5' : '4'}. Pour ton soin</h2>
+              <Champ libelle="Une zone à ne pas masser?" placeholder="Aucune" valeur={s.avant.zonesAEviter} surChangement={(v) => majDans('avant', { zonesAEviter: v })} />
+              <Choix libelle="Pression désirée" options={PRESSIONS} valeur={s.avant.pression} surChangement={(v) => majDans('avant', { pression: v })} />
+              <p className="info">Repris du dossier : confirme avec le client. Valide la pression dans les 3 premières minutes.</p>
+            </section>
+
+            {/* Évaluation (observation, tests, palpation, hypothèse) : seulement au besoin */}
+            {(s.raison === 'Tensions musculaires' || voirAnalyse) && (
+              <Repli titre="🔬 Évaluation (au besoin)" ouvert={Boolean(a.observation.alignement || a.tests.pac || a.palpation || a.htc.etat)}>
+                <p className="info">Observation → tests → palpation → hypothèse. Remplis seulement ce que tu fais.</p>
+                <p className="sous-titre-carte">Observation (des pieds à la tête)</p>
+                <Champ libelle="Alignement" placeholder="ex. épaule D plus haute" valeur={a.observation.alignement} surChangement={(v) => majAnalyse('observation', { alignement: v })} />
+                <Choix libelle="Œdème ou inflammation?" options={['Non', 'Oui']} valeur={a.observation.oedeme} surChangement={(v) => majAnalyse('observation', { oedeme: v })} />
+                {a.observation.oedeme === 'Oui' && <Champ libelle="Où?" valeur={a.observation.oedemeOu} surChangement={(v) => majAnalyse('observation', { oedemeOu: v })} />}
+                <Choix libelle="Posture antalgique?" options={['Non', 'Oui']} valeur={a.observation.antalgique} surChangement={(v) => majAnalyse('observation', { antalgique: v })} />
+                {a.observation.antalgique === 'Oui' && <Champ libelle="Laquelle?" valeur={a.observation.antalgiqueQuoi} surChangement={(v) => majAnalyse('observation', { antalgiqueQuoi: v })} />}
+                <p className="sous-titre-carte">Tests</p>
+                <Champ libelle="PAC (actif, passif, contrarié)" multiligne placeholder="ex. Flexion épaule D : actif limité, passif complet" valeur={a.tests.pac} surChangement={(v) => majAnalyse('tests', { pac: v })} />
+                <Champ libelle="Tests spécifiques" multiligne valeur={a.tests.specifiques} surChangement={(v) => majAnalyse('tests', { specifiques: v })} />
+                <p className="sous-titre-carte">Palpation</p>
+                <Champ libelle="Structures palpées et constats" multiligne valeur={a.palpation} surChangement={(v) => maj({ analyse: { ...a, palpation: v } })} />
+                <p className="sous-titre-carte">Hypothèse (État + Structure + Influence)</p>
+                <Champ libelle="État" placeholder="ex. contracture" valeur={a.htc.etat} surChangement={(v) => majAnalyse('htc', { etat: v })} />
+                <Champ libelle="Structure" placeholder="ex. trapèze supérieur D" valeur={a.htc.structure} surChangement={(v) => majAnalyse('htc', { structure: v })} />
+                <Champ libelle="Influence" placeholder="ex. posture à l'ordinateur" valeur={a.htc.influence} surChangement={(v) => majAnalyse('htc', { influence: v })} />
+                <Champ libelle="Objectifs du soin" valeur={a.objectifs} surChangement={(v) => maj({ analyse: { ...a, objectifs: v } })} />
+                <label className="case"><input type="checkbox" checked={a.objectifsValides} onChange={(e) => maj({ analyse: { ...a, objectifsValides: e.target.checked } })} /> Validé avec le client</label>
+              </Repli>
+            )}
+            {s.raison === 'Tensions musculaires' && <p className="info">Répartition AMS (60 min) : ~20 min dos, max 20 min zone prioritaire, ~20 min zones connexes. Outils : HE → rubéfiant → brosse, puis vibromasseur et chaleur.</p>}
           </>
         )}
 
@@ -566,8 +569,8 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
               <h2>Après la séance</h2>
               <Echelle libelle="Stress après" valeur={s.apres.stress} surChangement={(v) => majDans('apres', { stress: v })} />
               <Echelle libelle="Inconfort après" valeur={s.apres.inconfort} surChangement={(v) => majDans('apres', { inconfort: v })} />
+              <Champ libelle="Comment te sens-tu? (commentaire du client)" valeur={s.commentaireClient} surChangement={(v) => maj({ commentaireClient: v })} />
               <Champ libelle="Tes constatations (ex. contractures, congestion tissulaire)" multiligne valeur={s.constatations} surChangement={(v) => maj({ constatations: v })} />
-              <Champ libelle="Commentaire du client" valeur={s.commentaireClient} surChangement={(v) => maj({ commentaireClient: v })} />
               {(s.analyse?.tests?.pac || s.analyse?.tests?.specifiques || s.analyse?.observation?.alignement) && (
                 <Champ libelle="Retest après le soin (mêmes tests et observations)" multiligne valeur={s.apres.retest} surChangement={(v) => majDans('apres', { retest: v })} />
               )}
@@ -658,10 +661,10 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
         <p className="message" role="alert">{erreur}</p>
 
         <div className="navigation">
-          {etape > 1 && <button className="gros-bouton secondaire" onClick={() => allerA(etape - 1)}>← Retour</button>}
-          {etape < 5 && <button className="gros-bouton principal" onClick={() => allerA(etape + 1)}>Suivant →</button>}
+          {etape !== ORDRE_ETAPES[0] && <button className="gros-bouton secondaire" onClick={() => allerA(ORDRE_ETAPES[ORDRE_ETAPES.indexOf(etape) - 1])}>← Retour</button>}
+          {etape !== 5 && <button className="gros-bouton principal" onClick={() => allerA(ORDRE_ETAPES[ORDRE_ETAPES.indexOf(etape) + 1])}>Suivant →</button>}
         </div>
-        {etape < 5 && initial?.statut !== 'validee' && (
+        {etape !== 5 && initial?.statut !== 'validee' && (
           <button className="gros-bouton secondaire" disabled={occupe} onClick={() => enregistrer(false, etape)}>💾 Finir plus tard (brouillon)</button>
         )}
         {etape === 5 && (
