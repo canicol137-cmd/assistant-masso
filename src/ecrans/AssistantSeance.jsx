@@ -109,7 +109,9 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
   const correction = Boolean(id)
   const [client, setClient] = useState(null)
   const [reglages, setReglages] = useState(null)
-  const [etape, setEtape] = useState(correction ? 5 : 1)
+  // Un brouillon « fini plus tard » reprend à l'étape où tu étais
+  const [etape, setEtape] = useState(initial?.statut === 'brouillon' && initial?.etapeReprise ? initial.etapeReprise : correction ? 5 : 1)
+  const [modifie, setModifie] = useState(false) // pour avertir avant de quitter sans enregistrer
   const [s, setS] = useState(initial ?? null)
   const [raisonCorrection, setRaisonCorrection] = useState('')
   const [erreur, setErreur] = useState('')
@@ -133,11 +135,11 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
 
   if (!client || !reglages || !s) return <p className="info centre">Chargement…</p>
 
-  const maj = (champs) => setS((x) => ({ ...x, ...champs }))
-  const majDans = (cle, champs) => setS((x) => ({ ...x, [cle]: { ...x[cle], ...champs } }))
+  const maj = (champs) => { setModifie(true); setS((x) => ({ ...x, ...champs })) }
+  const majDans = (cle, champs) => { setModifie(true); setS((x) => ({ ...x, [cle]: { ...x[cle], ...champs } })) }
   // Analyse : les anciennes séances n'en ont pas → on part du modèle vide
   const a = { ...SEANCE_VIDE.analyse, ...(s?.analyse || {}) }
-  const majAnalyse = (partie, champs) => setS((x) => {
+  const majAnalyse = (partie, champs) => setModifie(true) || setS((x) => {
     const an = { ...SEANCE_VIDE.analyse, ...(x.analyse || {}) }
     return { ...x, analyse: { ...an, [partie]: { ...an[partie], ...champs } } }
   })
@@ -298,7 +300,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
     }
   }
 
-  async function enregistrer(valider) {
+  async function enregistrer(valider, etapeReprise = 5) {
     if (valider && manque.length) return setErreur('Impossible de valider : il manque ' + manque.join(', ') + '.')
     if (correction && initial?.statut === 'validee' && !raisonCorrection.trim()) return setErreur('Indique pourquoi tu corriges une note validée.')
     setOccupe(true)
@@ -306,6 +308,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
       // eslint-disable-next-line no-unused-vars
       const { id: _id, version, enregistreLe, ...contenu } = s
       contenu.statut = valider ? 'validee' : 'brouillon'
+      contenu.etapeReprise = valider ? null : etapeReprise // où reprendre ce brouillon
       if (s.zones) contenu.outils = outilsDesZones(s.zones) // pour les alertes et l'historique
       contenu.descriptionSoin = descriptionSoin(s) // la description rédigée automatiquement
       contenu.soinStructure = structureSoin(s) // la même, en tableau (figée à l'enregistrement)
@@ -342,7 +345,11 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
   return (
     <div className="page">
       <header className="barre-haut">
-        <button className="bouton-retour" onClick={surQuitter}>← Annuler</button>
+        <button className="bouton-retour" onClick={() => {
+          if (!modifie || initial?.statut === 'validee') return surQuitter()
+          if (window.confirm('Enregistrer cette note pour la finir plus tard?\n\nOK = enregistrer en brouillon · Annuler = quitter sans enregistrer')) enregistrer(false, etape)
+          else surQuitter()
+        }}>← Annuler</button>
         <span className="titre-page">{client.prenom} {client.nom}</span>
       </header>
 
@@ -654,6 +661,9 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
           {etape > 1 && <button className="gros-bouton secondaire" onClick={() => allerA(etape - 1)}>← Retour</button>}
           {etape < 5 && <button className="gros-bouton principal" onClick={() => allerA(etape + 1)}>Suivant →</button>}
         </div>
+        {etape < 5 && initial?.statut !== 'validee' && (
+          <button className="gros-bouton secondaire" disabled={occupe} onClick={() => enregistrer(false, etape)}>💾 Finir plus tard (brouillon)</button>
+        )}
         {etape === 5 && (
           <div className="navigation">
             {initial?.statut !== 'validee' && <button className="gros-bouton secondaire" disabled={occupe} onClick={() => enregistrer(false)}>Garder en brouillon</button>}

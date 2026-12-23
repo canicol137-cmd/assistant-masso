@@ -108,7 +108,7 @@ export default function FicheClient({ id, surPlanSoin, surRenseigner, surEnvoyer
               {seances.map((x) => (
                 <li key={x.id}>
                   <button className="ligne-seance" onClick={() => surOuvrirSeance(x.id)}>
-                    <span>{x.statut === 'validee' ? '🔒' : '📝'} {new Date(x.date + 'T12:00:00').toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric' })} · {x.raison || '—'}</span>
+                    <span>{x.statut === 'validee' ? '🔒' : '📝'} {new Date(x.date + 'T12:00:00').toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric' })} · {x.raison || '—'}{x.statut !== 'validee' ? ' · à finir' : ''}</span>
                     <small>stress {x.avant.stress ?? '—'}→{x.apres.stress ?? '—'} · inconfort {x.avant.inconfort ?? '—'}→{x.apres.inconfort ?? '—'}</small>
                   </button>
                 </li>

@@ -33,10 +33,10 @@ function prochainPas(depenses, revenus, seances, recus, derniereWispr, aDeclarer
   if (brouillon)
     return {
       emoji: '📝',
-      titre: 'Valide ta note de séance',
-      texte: `La note du ${brouillon.date} n'est pas encore validée.`,
-      bouton: 'Ouvrir la note',
-      action: { nom: 'detailSeance', id: brouillon.id, clientId: brouillon.clientId },
+      titre: 'Termine ta note de séance',
+      texte: `La note du ${brouillon.date} est en brouillon${brouillon.etapeReprise ? ` (étape ${brouillon.etapeReprise} sur 5)` : ''}.`,
+      bouton: 'Continuer la note',
+      action: { nom: 'seance', id: brouillon.id, clientId: brouillon.clientId, initial: brouillon },
     }
   // 2. Déclaration TPS/TVQ d'un trimestre terminé
   if (aDeclarer) {
