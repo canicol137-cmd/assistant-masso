@@ -1,3 +1,4 @@
+import { categoriesOrdonnees } from './ordreManoeuvres.js'
 // Le soin découpé en ZONES, dans l'ordre où tu les as travaillées (ordre chronologique).
 // Comme le protocole AMS pour les tensions musculaires : grand dos → zone prioritaire → zones connexes.
 //
@@ -57,7 +58,7 @@ export function structureZones(s) {
   const sections = s.zones.map((z, i) => {
     const lignes = []
     if (z.routine) lignes.push({ quoi: 'Routine du grand dos', comment: 'activation du système parasympathique' })
-    for (const [cat, manoeuvres] of Object.entries(z.categories || {}))
+    for (const [cat, manoeuvres] of categoriesOrdonnees(z)) // drainage en dernier (spécifique → général)
       lignes.push({ quoi: PLURIEL[cat] ?? cat, comment: manoeuvres.join(' · ') })
     if (z.outils?.length) {
       const avecHE = z.outils.map((o) => (o === 'Huile essentielle' && s.huilesEssentielles?.length ? `HE (${s.huilesEssentielles.join(', ')})` : o))

@@ -3,12 +3,13 @@
 import Puces from './Puces.jsx'
 import { CATALOGUE, COTES, rappelsTMO } from '../donnees/manoeuvres.js'
 import { TYPES_ZONE } from '../donnees/zonesSoin.js'
+import { ordonnerCategories } from '../donnees/ordreManoeuvres.js'
 
 const CATEGORIES = Object.keys(CATALOGUE)
 
 export default function EditeurZone({ zone, numero, total, listesPerso, outilsDispo, surChangement, surMonter, surDescendre, surRetirer, surAjoutManoeuvre, surAjoutOutil }) {
   const maj = (champs) => surChangement({ ...zone, ...champs })
-  const categoriesChoisies = Object.keys(zone.categories || {})
+  const categoriesChoisies = ordonnerCategories(Object.keys(zone.categories || {})) // drainage toujours en dernier
 
   function basculerCategories(liste) {
     const categories = {}
