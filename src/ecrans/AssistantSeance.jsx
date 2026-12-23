@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { historiqueClient } from '../donnees/clients.js'
 import { enregistrerReglages, lireReglages } from '../donnees/reglages.js'
 import { calculerAlertes, conflitsOutils } from '../donnees/alertes.js'
-import { CONSEILS, DUREES, MANOEUVRES, OUTILS, RAISONS, REFERENCES_PRO, ajouterSeance, manquantsPourValider, modifierSeance, NOMS_ETAPES, ORDRE_ETAPES, seancesDuClient } from '../donnees/seances.js'
+import { CONSEILS, DUREES, MANOEUVRES, OUTILS, RAISONS, REFERENCES_PRO, ajouterSeance, manquantsPourValider, modifierSeance, NOMS_ETAPES, ORDRE_ETAPES, seancesDuClient, CONSEILS_A_PRECISER, conseilsAvecDetails } from '../donnees/seances.js'
 import { PRESSIONS } from '../donnees/questionnaire.js'
 import { aujourdhui } from '../outils/argent.js'
 import BlocAlertes from '../composants/BlocAlertes.jsx'
@@ -580,6 +580,12 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
             <section className="carte">
               <h2>Conseils donnés</h2>
               <Puces choix={[...CONSEILS, ...reglages.conseilsPerso]} choisis={s.conseils} surChangement={(l) => maj({ conseils: l })} surAjoutChoix={(v) => ajouterAListe('conseilsPerso', v)} />
+              {s.conseils.filter((c) => CONSEILS_A_PRECISER[c]).map((c) => (
+                <label key={c} className="champ sous-champ">{CONSEILS_A_PRECISER[c]}
+                  <input value={s.conseilsDetails?.[c] ?? ''} placeholder="ex. étirement du trapèze supérieur, 3 × 30 s"
+                    onChange={(e) => maj({ conseilsDetails: { ...(s.conseilsDetails || {}), [c]: e.target.value } })} />
+                </label>
+              ))}
             </section>
             <section className="carte">
               <h2>Prochain rendez-vous</h2>
@@ -645,7 +651,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
               <dt>Durée</dt><dd>{s.duree} min</dd>
               <dt>Stress</dt><dd>{s.avant.stress ?? '—'} → {s.apres.stress ?? '—'} /10</dd>
               <dt>Inconfort</dt><dd>{s.avant.inconfort ?? '—'} → {s.apres.inconfort ?? '—'} /10</dd>
-              <dt>Conseils</dt><dd>{s.conseils.join(', ') || '—'}</dd>
+              <dt>Conseils</dt><dd>{conseilsAvecDetails(s).join(', ') || '—'}</dd>
               <dt>Prochain RDV</dt><dd>{[s.prochainRdv.quand, s.prochainRdv.quoi].filter(Boolean).join(' — ') || '—'}</dd>
               {s.reference.vers && <><dt>Référence</dt><dd>{s.reference.vers}{s.reference.raison && ` — ${s.reference.raison}`}</dd></>}
               <dt>Dictée</dt><dd>{s.dictee.trim() ? `${s.dictee.trim().split(/\s+/).length} mots` : '—'}</dd>

@@ -7,7 +7,7 @@ import { age } from '../donnees/questionnaire.js'
 import { structureSoin } from '../donnees/manoeuvres.js'
 import { noterUsage } from '../donnees/usageIA.js'
 import { aConfirmer } from '../donnees/aConfirmer.js'
-import { lignesAnalyse } from '../donnees/seances.js'
+import { conseilsAvecDetails, lignesAnalyse } from '../donnees/seances.js'
 
 // Prix du modèle (Claude Haiku 5.5, $ US par million de jetons) — pour t'afficher le coût réel
 export const PRIX = { entree: 0.1, sortie: 0.5 }
@@ -62,7 +62,7 @@ export function donneesSeance(c, s) {
     apres: { stress: s.apres?.stress, inconfort: s.apres?.inconfort },
     constatations: anonymiser(s.constatations, c),
     commentaireClient: anonymiser(s.commentaireClient, c),
-    conseils: s.conseils,
+    conseils: conseilsAvecDetails(s).map((x) => anonymiser(x, c)),
     prochainRdv: s.prochainRdv,
     reference: s.reference?.vers ? s.reference : undefined,
     dicteeDuMassotherapeute: anonymiser(s.dictee, c),

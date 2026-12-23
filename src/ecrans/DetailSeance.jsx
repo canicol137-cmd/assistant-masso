@@ -2,7 +2,7 @@
 // tuiles (motif, stress, inconfort) → soin en tableau → après la séance.
 // Seules les informations remplies sont affichées. La dictée brute reste intacte.
 import { useEffect, useState } from 'react'
-import { historiqueSeance, lignesAnalyse, seancesDuClient } from '../donnees/seances.js'
+import { conseilsAvecDetails, historiqueSeance, lignesAnalyse, seancesDuClient } from '../donnees/seances.js'
 import { structureSoin } from '../donnees/manoeuvres.js'
 import { historiqueClient } from '../donnees/clients.js'
 import { lireReglages } from '../donnees/reglages.js'
@@ -124,7 +124,7 @@ export default function DetailSeance({ id, surCorriger, surRetour }) {
           <dl className="resume">
             <Ligne libelle="Constatations" valeur={s.constatations} />
             <Ligne libelle="Client" valeur={s.commentaireClient} />
-            <Ligne libelle="Conseils" valeur={s.conseils} />
+            <Ligne libelle="Conseils" valeur={conseilsAvecDetails(s)} />
             <Ligne libelle="Prochain RDV" valeur={[s.prochainRdv.quand, s.prochainRdv.quoi].filter(Boolean).join(' — ')} />
             <Ligne libelle="Référence" valeur={s.reference.vers && [s.reference.vers, s.reference.raison].filter(Boolean).join(' — ')} />
             <Ligne libelle="💬 À se rappeler" valeur={s.aSeRappeler} />

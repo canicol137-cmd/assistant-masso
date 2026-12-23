@@ -3,7 +3,7 @@
 // Ne contient JAMAIS la dictée brute ni les notes « À se rappeler » (personnelles).
 import { QUESTIONS_SANTE, age } from '../donnees/questionnaire.js'
 import { structureSoin } from '../donnees/manoeuvres.js'
-import { lignesAnalyse } from '../donnees/seances.js'
+import { conseilsAvecDetails, lignesAnalyse } from '../donnees/seances.js'
 import { NIVEAUX, calculerAlertes } from '../donnees/alertes.js'
 
 const MARINE = [6, 32, 91]
@@ -289,7 +289,7 @@ export async function pdfSeance(client, s, reglages, historique = []) {
   e.ligneSi('Constatations', s.constatations)
   e.ligneSi('Commentaire du client', s.commentaireClient)
   e.ligneSi('Retest après le soin', s.apres?.retest)
-  e.ligneSi('Conseils', s.conseils)
+  e.ligneSi('Conseils', conseilsAvecDetails(s))
   e.ligneSi('Prochain rendez-vous', [s.prochainRdv.quand, s.prochainRdv.quoi].filter(Boolean).join(' — '))
   if (s.reference?.vers) e.ligne('Référence', [s.reference.vers, s.reference.raison].filter(Boolean).join(' — '))
 
