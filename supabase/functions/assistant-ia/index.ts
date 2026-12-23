@@ -96,7 +96,7 @@ const FormatCases = z.object({
     routine: z.boolean().describe("Vrai seulement pour la routine du grand dos."),
     categories: z.array(z.object({ categorie: z.string(), manoeuvres: z.array(z.string()) })),
     outils: z.array(z.string()),
-  })).describe("Zones DANS L'ORDRE où elles ont été travaillées."),
+  })).describe("Zones DANS L'ORDRE où elles ont été travaillées. UNE SEULE zone de type « prioritaire » (celle notée avant la séance s'il y en a une); toutes les autres zones travaillées spécifiquement sont « connexe »."),
   huilesEssentielles: z.array(z.string()),
   produits: z.array(z.string()),
   conseils: z.array(z.string()),

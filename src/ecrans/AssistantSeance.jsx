@@ -20,7 +20,7 @@ import EditeurZone from '../composants/EditeurZone.jsx'
 import EditeurDetente from '../composants/EditeurDetente.jsx'
 import { nouvelleDetente } from '../donnees/routineDetente.js'
 import CoutEstime from '../composants/CoutEstime.jsx'
-import { TYPES_ZONE, nouvelleZone, outilsDesZones, zonesInitiales } from '../donnees/zonesSoin.js'
+import { TYPES_ZONE, nouvelleZone, outilsDesZones, unePrioritaire, zonesInitiales } from '../donnees/zonesSoin.js'
 
 
 const SEANCE_VIDE = {
@@ -263,7 +263,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
         return nz
       })
       maj({
-        zones: zones.length ? zones : s.zones,
+        zones: zones.length ? unePrioritaire(zones, s.tensions?.zonePrioritaire) : s.zones, // une seule zone prioritaire
         huilesEssentielles: [...new Set([...s.huilesEssentielles, ...(r.huilesEssentielles || []).filter((h) => hePermises.includes(h))])],
         produits: [...new Set([...s.produits, ...(r.produits || [])])],
         conseils: [...new Set([...s.conseils, ...(r.conseils || []).filter((c) => conseilsPermis.includes(c))])],
@@ -498,7 +498,9 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
                 surAjoutOutil={(v) => ajouterAListe('outilsPerso', v)} />
             ))}
             {!modeDetente && <div className="ajout-zones">
-              <button className="puce ajout" onClick={() => maj({ zones: [...zones, nouvelleZone('prioritaire', s.tensions?.zonePrioritaire || '')] })}>+ Zone prioritaire</button>
+              {!zones.some((z) => z.type === 'prioritaire') && (
+                <button className="puce ajout" onClick={() => maj({ zones: [...zones, nouvelleZone('prioritaire', s.tensions?.zonePrioritaire || '')] })}>+ Zone prioritaire</button>
+              )}
               <button className="puce ajout" onClick={() => maj({ zones: [...zones, nouvelleZone('connexe')] })}>+ Zone connexe</button>
               <button className="puce ajout" onClick={() => maj({ zones: [...zones, nouvelleZone('autre')] })}>+ Autre zone</button>
               {!zones.some((z) => z.type === 'grandDos') && (

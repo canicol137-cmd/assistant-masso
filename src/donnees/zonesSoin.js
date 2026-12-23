@@ -29,6 +29,17 @@ export const nouvelleZone = (type, nom = '', position = 'procubitus') => ({
   outils: [],
 })
 
+// Une seule zone PRIORITAIRE par soin : les autres « prioritaires » deviennent des zones connexes.
+// On garde celle qui correspond à la zone prioritaire notée avant la séance (sinon la première).
+export function unePrioritaire(zones = [], zoneNotee = '') {
+  const simple = (t) => (t || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
+  const prioritaires = zones.filter((z) => z.type === 'prioritaire')
+  if (prioritaires.length <= 1) return zones
+  const n = simple(zoneNotee)
+  const gardee = prioritaires.find((z) => n && (simple(z.nom).includes(n) || n.includes(simple(z.nom)))) ?? prioritaires[0]
+  return zones.map((z) => (z.type === 'prioritaire' && z !== gardee ? { ...z, type: 'connexe' } : z))
+}
+
 // Zones de départ, à partir de ce qui a été noté AVANT la séance
 export function zonesInitiales(s) {
   const zones = [nouvelleZone('grandDos', 'dos', 'procubitus')]
