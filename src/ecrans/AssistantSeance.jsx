@@ -117,6 +117,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
   const [occupe, setOccupe] = useState(false)
   const [remplissage, setRemplissage] = useState({ etat: '', message: '' })
   const [ia, setIa] = useState({ etat: '', message: '', question: '', reference: '', rappel: '' }) // ✨ rédaction par l'IA
+  const [precisionsOuvertes, setPrecisionsOuvertes] = useState([]) // conseils dont on a ouvert le champ « préciser »
   const [precedente, setPrecedente] = useState(null) // dernière séance validée de ce client (pour reprendre son soin)
   const [voirAnalyse, setVoirAnalyse] = useState(Boolean(initial?.analyse?.palpation || initial?.analyse?.htc?.etat || initial?.analyse?.tests?.pac))
 
@@ -580,12 +581,19 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
             <section className="carte">
               <h2>Conseils donnés</h2>
               <Puces choix={[...CONSEILS, ...reglages.conseilsPerso]} choisis={s.conseils} surChangement={(l) => maj({ conseils: l })} surAjoutChoix={(v) => ajouterAListe('conseilsPerso', v)} />
-              {s.conseils.filter((c) => CONSEILS_A_PRECISER[c]).map((c) => (
-                <label key={c} className="champ sous-champ">{CONSEILS_A_PRECISER[c]}
-                  <input value={s.conseilsDetails?.[c] ?? ''} placeholder="ex. étirement du trapèze supérieur, 3 × 30 s"
-                    onChange={(e) => maj({ conseilsDetails: { ...(s.conseilsDetails || {}), [c]: e.target.value } })} />
-                </label>
-              ))}
+              {s.conseils.map((c) => {
+                const p = CONSEILS_A_PRECISER[c]
+                const valeur = s.conseilsDetails?.[c] ?? ''
+                const majDetail = (v) => maj({ conseilsDetails: { ...(s.conseilsDetails || {}), [c]: v } })
+                // Conseils prévus : le champ s'ouvre tout seul. Les autres : lien « + préciser ».
+                if (!p && !valeur && !precisionsOuvertes.includes(c))
+                  return <button key={c} className="lien" onClick={() => setPrecisionsOuvertes([...precisionsOuvertes, c])}>+ préciser « {c} »</button>
+                return (
+                  <label key={c} className="champ sous-champ">{p ? p.question : `Précision : ${c}`}
+                    <input value={valeur} placeholder={p?.exemple ?? ''} onChange={(e) => majDetail(e.target.value)} />
+                  </label>
+                )
+              })}
             </section>
             <section className="carte">
               <h2>Prochain rendez-vous</h2>

@@ -91,7 +91,13 @@ export const NOMS_ETAPES = { 1: 'Avant', 4: 'Après', 2: 'Dictée', 3: 'Soins', 
 export const rangEtape = (n) => ORDRE_ETAPES.indexOf(n) + 1 // position affichée (1 à 5)
 
 // Conseils qui demandent une précision écrite à la main (ex. quels étirements), sans créer un nouveau conseil
-export const CONSEILS_A_PRECISER = { 'Étirements': 'Quels étirements as-tu donnés?' }
+export const CONSEILS_A_PRECISER = {
+  'Étirements': { question: 'Quels étirements as-tu donnés?', exemple: 'ex. étirement du trapèze supérieur, 3 × 30 s' },
+  'Rubéfiant à la maison': { question: 'Quel rubéfiant, et où?', exemple: 'ex. MyoRub+ sur les trapèzes, soir' },
+  "Bain de sel d'Epsom ou Myosel": { question: 'Lequel, et à quelle fréquence?', exemple: 'ex. Myosel, 2 fois par semaine' },
+  'Automassage à la balle': { question: 'Où, et comment?', exemple: 'ex. pectoral D contre un mur, 1 min' },
+}
+// Tous les autres conseils peuvent aussi recevoir une précision (lien « + préciser »)
 
 // Les conseils avec leur précision, ex. « Étirements (trapèze supérieur, pectoraux) »
 export const conseilsAvecDetails = (s) =>
