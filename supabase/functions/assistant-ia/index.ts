@@ -157,7 +157,7 @@ Appuie-toi sur la théorie de l'autodétermination pour que l'envie de faire les
   },
 
   note: {
-    consigne: "Rédige la note de séance à partir des données ci-dessous (dictée du massothérapeute + cases cochées). Le soin a été fait dans l'ordre des zones indiqué : respecte cet ordre.",
+    consigne: "Rédige la note de séance à partir des données ci-dessous (dictée du massothérapeute + cases cochées). Le soin a été fait dans l'ordre des zones indiqué : respecte cet ordre. Pour un massage de DÉTENTE (soin en segments, « routine de base AMS ») : la partie SOIN est une courte liste numérotée des segments dans l'ordre (procubitus, retournement, décubitus), sans détailler les manœuvres; note seulement les particularités.",
     format: FormatNote, max: 8000,
   },
   plan: {

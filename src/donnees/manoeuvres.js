@@ -3,6 +3,7 @@
 // Sert à cocher les manœuvres et à RÉDIGER AUTOMATIQUEMENT la description du soin.
 
 import { descriptionZones, structureZones, zonesIncompletes } from './zonesSoin.js'
+import { descriptionDetente, structureDetente } from './routineDetente.js'
 
 export const CATALOGUE = {
   Effleurage: ['général', 'en cercles, mains juxtaposées', 'mains alternées', 'en cercles, mains superposées', 'en aller-retour',
@@ -68,6 +69,7 @@ function phrase(categorie, d = {}) {
 
 // Ce qui manque pour qu'une catégorie cochée soit bien décrite
 export function categoriesIncompletes(s) {
+  if (s.detente?.segments?.length && !s.zones?.length) return [] // détente : la routine suffit
   if (s.zones?.length) return zonesIncompletes(s) // nouvelles notes : par zone
   const manque = []
   for (const position of ['procubitus', 'decubitus'])
@@ -85,6 +87,7 @@ export function categoriesIncompletes(s) {
 // Retourne des sections : [{ titre: 'Procubitus', lignes: [{ quoi: 'Effleurages', comment: 'général · en éventail',
 //   ou: 'dos, trapèzes supérieurs', cote: 'bilatéral' }] }, …]
 export function structureSoin(s) {
+  if (s.detente?.segments?.length && !s.zones?.length) return structureDetente(s) // détente : segments dans l'ordre
   if (s.zones?.length) return structureZones(s) // nouvelles notes : par zone, en ordre chronologique
   const sections = []
   for (const position of ['procubitus', 'decubitus']) {
@@ -115,6 +118,7 @@ export function structureSoin(s) {
 
 // ---------- LA description du soin, rédigée automatiquement (texte suivi) ----------
 export function descriptionSoin(s) {
+  if (s.detente?.segments?.length && !s.zones?.length) return descriptionDetente(s)
   if (s.zones?.length) return descriptionZones(s)
   const paragraphes = []
   for (const position of ['procubitus', 'decubitus']) {

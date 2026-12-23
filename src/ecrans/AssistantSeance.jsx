@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { historiqueClient } from '../donnees/clients.js'
 import { enregistrerReglages, lireReglages } from '../donnees/reglages.js'
 import { calculerAlertes, conflitsOutils } from '../donnees/alertes.js'
-import { CONSEILS, DUREES, MANOEUVRES, OUTILS, RAISONS, REFERENCES_PRO, ajouterSeance, manquantsPourValider, modifierSeance } from '../donnees/seances.js'
+import { CONSEILS, DUREES, MANOEUVRES, OUTILS, RAISONS, REFERENCES_PRO, ajouterSeance, manquantsPourValider, modifierSeance, seancesDuClient } from '../donnees/seances.js'
 import { PRESSIONS } from '../donnees/questionnaire.js'
 import { aujourdhui } from '../outils/argent.js'
 import BlocAlertes from '../composants/BlocAlertes.jsx'
@@ -17,6 +17,8 @@ import TableauSoin from '../composants/TableauSoin.jsx'
 import { anonymiser, demanderIA, donneesSeance, portraitClient } from '../synchro/ia.js'
 import { formaterCout } from '../donnees/usageIA.js'
 import EditeurZone from '../composants/EditeurZone.jsx'
+import EditeurDetente from '../composants/EditeurDetente.jsx'
+import { nouvelleDetente } from '../donnees/routineDetente.js'
 import CoutEstime from '../composants/CoutEstime.jsx'
 import { TYPES_ZONE, nouvelleZone, outilsDesZones, zonesInitiales } from '../donnees/zonesSoin.js'
 
@@ -114,6 +116,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
   const [occupe, setOccupe] = useState(false)
   const [remplissage, setRemplissage] = useState({ etat: '', message: '' })
   const [ia, setIa] = useState({ etat: '', message: '', question: '', reference: '', rappel: '' }) // ✨ rédaction par l'IA
+  const [precedente, setPrecedente] = useState(null) // dernière séance validée de ce client (pour reprendre son soin)
   const [voirAnalyse, setVoirAnalyse] = useState(Boolean(initial?.analyse?.palpation || initial?.analyse?.htc?.etat || initial?.analyse?.tests?.pac))
 
   useEffect(() => {
@@ -124,6 +127,8 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
       setS((x) => x ?? { ...SEANCE_VIDE, clientId, avant: { ...SEANCE_VIDE.avant, zonesAEviter: c.zonesAEviter || '', pression: c.pression || null } })
     })
     lireReglages().then(setReglages)
+    seancesDuClient(clientId).then((l) => setPrecedente(l.find((x) => x.id !== id && x.statut === 'validee' && (x.zones?.length || x.detente?.segments?.length)) ?? null))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientId])
 
   if (!client || !reglages || !s) return <p className="info centre">Chargement…</p>
@@ -142,6 +147,20 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
     enregistrerReglages({ [cle]: liste })
   }
 
+  // ⚡ Aller plus vite : reprendre le soin d'une séance passée ou d'une routine enregistrée
+  // (les zones reçoivent de nouveaux identifiants; tout reste modifiable)
+  const copierSoin = (src) => maj(src.zones?.length
+    ? { zones: src.zones.map((z) => ({ ...z, id: crypto.randomUUID() })), detente: null }
+    : { detente: { ...src.detente, segments: [...src.detente.segments] }, zones: null })
+  async function enregistrerRoutine() {
+    const nom = window.prompt('Nom de cette routine (ex. Cervicales, Lombaires, Détente 90 min)')
+    if (!nom?.trim()) return
+    const routine = { nom: nom.trim(), zones: s.zones?.length ? s.zones : null, detente: s.zones?.length ? null : s.detente }
+    const liste = [...(reglages.routinesSoin || []).filter((r) => r.nom !== routine.nom), routine]
+    setReglages({ ...reglages, routinesSoin: liste })
+    await enregistrerReglages({ routinesSoin: liste })
+  }
+
   const alertes = calculerAlertes(client)
   // Les anciennes notes (avant les zones) gardent l'ancien écran; toutes les nouvelles sont par zone
   const ancienFormat = !s.zones && (s.manoeuvres.procubitus.length + s.manoeuvres.decubitus.length + s.outils.length > 0)
@@ -150,6 +169,7 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
   const manque = manquantsPourValider(s)
   const nomsOutils = outilsEffectifs.map((o) => o.nom)
   const zones = s.zones ?? []
+  const modeDetente = Boolean(s.detente?.segments) && !zones.length
   const majZone = (i, z) => maj({ zones: zones.map((x, j) => (j === i ? z : x)) })
   const deplacerZone = (i, d) => {
     const l = [...zones]
@@ -158,7 +178,11 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
   }
   function allerA(n) {
     // En arrivant aux Soins, on prépare les zones à partir de ce qui a été noté avant la séance
-    if (n === 3 && !s.zones && !ancienFormat) maj({ zones: zonesInitiales(s) })
+    if (n === 3 && !s.zones && !s.detente && !ancienFormat) {
+      // Détente : la note est la séquence des segments (routine AMS); tensions : par zones
+      if (s.raison === 'Détente') maj({ detente: nouvelleDetente() })
+      else maj({ zones: zonesInitiales(s) })
+    }
     setErreur('')
     setEtape(n)
     window.scrollTo(0, 0)
@@ -440,8 +464,22 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
         {etape === 3 && !ancienFormat && (
           <>
             {remplissage.etat === 'ok' && <p className="cout-ia">{remplissage.message}</p>}
-            <p className="info centre">Ajoute les zones <strong>dans l'ordre</strong> où tu les as travaillées. Flèches ↑ ↓ pour changer l'ordre.</p>
-            {zones.map((z, i) => (
+            {(precedente || reglages.routinesSoin?.length > 0) && (
+              <section className="carte">
+                <p className="etiquette">— ⚡ Aller plus vite —</p>
+                {precedente && <button className="gros-bouton secondaire" onClick={() => copierSoin(precedente)}>🔁 Reprendre le soin du {precedente.date}</button>}
+                {reglages.routinesSoin?.length > 0 && (
+                  <div className="puces">{reglages.routinesSoin.map((r) => <button key={r.nom} className="puce" onClick={() => copierSoin(r)}>⭐ {r.nom}</button>)}</div>
+                )}
+                <p className="info">Ça remplace le soin ci-dessous; ajuste ensuite ce qui a changé.</p>
+              </section>
+            )}
+            {modeDetente && (
+              <EditeurDetente detente={s.detente} surChangement={(d) => maj({ detente: d })}
+                surDetailler={() => maj({ zones: zonesInitiales(s) })} />
+            )}
+            {!modeDetente && <p className="info centre">Ajoute les zones <strong>dans l'ordre</strong> où tu les as travaillées. Flèches ↑ ↓ pour changer l'ordre.</p>}
+            {!modeDetente && zones.map((z, i) => (
               <EditeurZone key={z.id} zone={z} numero={i + 1} total={zones.length}
                 listesPerso={reglages.manoeuvresDetailPerso} outilsDispo={[...OUTILS, ...reglages.outilsPerso]}
                 surChangement={(nz) => majZone(i, nz)} surMonter={() => deplacerZone(i, -1)} surDescendre={() => deplacerZone(i, 1)}
@@ -449,14 +487,15 @@ export default function AssistantSeance({ clientId, id, initial, surTermine, sur
                 surAjoutManoeuvre={(cat, v) => ajouterAListeParCle('manoeuvresDetailPerso', cat, v)}
                 surAjoutOutil={(v) => ajouterAListe('outilsPerso', v)} />
             ))}
-            <div className="ajout-zones">
+            {!modeDetente && <div className="ajout-zones">
               <button className="puce ajout" onClick={() => maj({ zones: [...zones, nouvelleZone('prioritaire', s.tensions?.zonePrioritaire || '')] })}>+ Zone prioritaire</button>
               <button className="puce ajout" onClick={() => maj({ zones: [...zones, nouvelleZone('connexe')] })}>+ Zone connexe</button>
               <button className="puce ajout" onClick={() => maj({ zones: [...zones, nouvelleZone('autre')] })}>+ Autre zone</button>
               {!zones.some((z) => z.type === 'grandDos') && (
                 <button className="puce ajout" onClick={() => maj({ zones: [nouvelleZone('grandDos', 'dos'), ...zones] })}>+ Grand dos</button>
               )}
-            </div>
+            </div>}
+            {(zones.length > 0 || modeDetente) && <button className="lien centre" onClick={enregistrerRoutine}>⭐ Enregistrer ce soin comme routine</button>}
             {conflits.map((t) => <p key={t} className="alerte rouge">⚠️ {t}</p>)}
             {nomsOutils.includes('Huile essentielle') && (
               <section className="carte">

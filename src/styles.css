@@ -519,3 +519,9 @@ details.repli > summary h2 { margin: 0; font-size: 1.05rem; }
 details.repli > summary::after { content: '▾'; color: var(--marine); font-size: 1.1rem; transition: transform 0.2s; }
 details.repli:not([open]) > summary::after { transform: rotate(-90deg); }
 details.repli[open] > summary { margin-bottom: 12px; }
+
+/* Détente : segments dans l'ordre */
+.liste-segments { margin: 8px 0 12px; padding: 0; list-style: none; }
+.liste-segments li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--marine-pale); }
+.liste-segments li > .nom-segment { font-weight: 700; color: var(--marine); }
+.retournement { flex-basis: 100%; margin: 6px 0 0; padding: 4px 10px; background: var(--marine-pale); border-radius: 8px; color: var(--marine); font-weight: 700; font-size: 0.9rem; }
